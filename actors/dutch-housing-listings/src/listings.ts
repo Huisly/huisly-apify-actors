@@ -52,6 +52,8 @@ const PLACE_ORDER: readonly PlaceType[] = [
 
 interface ListingsState {
 	cursor: string | null;
+	/** Every cursor followed, to stop if the API ever pages in a circle. */
+	cursors: string[];
 	pages: number;
 	ids: string[];
 	done: boolean;
@@ -190,6 +192,7 @@ export async function run(input: ListingsInput, client: HuislyClient, platform: 
 		cursor: null,
 		pages: 0,
 		ids: [],
+		cursors: [],
 		done: false,
 	});
 	const seen = new Set(state.ids);
@@ -207,7 +210,8 @@ export async function run(input: ListingsInput, client: HuislyClient, platform: 
 		const body = state.cursor === null ? { ...search, limit } : { ...search, limit, cursor: state.cursor };
 		const page: SearchListingsResponse = await client.post("/data/v1/listings/search", body);
 		const previous = state.cursor;
-		const fresh = page.data.filter((listing) => !seen.has(listing.id)).slice(0, wanted);
+		const onPage = new Map(page.data.filter((listing) => !seen.has(listing.id)).map((l) => [l.id, l]));
+		const fresh = [...onPage.values()].slice(0, wanted);
 		const charged = await platform.charge(fresh.map(toItem), EVENT, `${EVENT}:page:${state.pages}`);
 		for (const listing of fresh.slice(0, charged)) {
 			seen.add(listing.id);
@@ -220,8 +224,13 @@ export async function run(input: ListingsInput, client: HuislyClient, platform: 
 			break;
 		}
 		// The last page, or a page that moved nothing forward: stop rather than pay for loops.
-		if (state.cursor === null || state.cursor === previous || page.data.length === 0) state.done = true;
-		else await platform.status(`Found ${seen.size} listings ${kind} in ${where} so far…`);
+		const circled = state.cursor !== null && state.cursors.includes(state.cursor);
+		if (state.cursor === null || state.cursor === previous || page.data.length === 0 || circled) {
+			state.done = true;
+		} else {
+			state.cursors.push(state.cursor);
+			await platform.status(`Found ${seen.size} listings ${kind} in ${where} so far…`);
+		}
 	}
 	const pushed = seen.size;
 	const pages = state.pages;

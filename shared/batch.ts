@@ -60,6 +60,7 @@ interface BatchState {
 	delivered: number;
 	free: number;
 	slugs: string[];
+	keys: string[];
 }
 
 export async function lookupEach<T extends object>(
@@ -68,33 +69,44 @@ export async function lookupEach<T extends object>(
 	platform: Platform,
 	lookup: (query: string) => Promise<Outcome<T>>,
 ): Promise<BatchSummary> {
-	const unique = [...new Map(queries.map((query) => [queryKey(query), query])).values()];
-	const state = await platform.state<BatchState>("progress", { next: 0, delivered: 0, free: 0, slugs: [] });
+	const state = await platform.state<BatchState>("progress", {
+		next: 0,
+		delivered: 0,
+		free: 0,
+		slugs: [],
+		keys: [],
+	});
+	const duplicate = (query: string): Unresolved => ({
+		query,
+		status: "duplicate",
+		message: "The same home as an earlier input. Not charged.",
+		candidates: [],
+	});
 	let skipped = 0;
-	while (state.next < unique.length) {
+	while (state.next < queries.length) {
 		const index = state.next;
-		const query = unique[index] ?? "";
+		const query = queries[index] ?? "";
+		const key = queryKey(query);
+		if (state.keys.includes(key)) {
+			await platform.push([duplicate(query)]);
+			state.free++;
+			state.next = index + 1;
+			continue;
+		}
 		if (platform.remaining(event) < 1) {
-			skipped = unique.length - index;
+			skipped = queries.length - index;
 			platform.warning(`Reached the maximum cost per run; ${skipped} input(s) not looked up.`);
 			break;
 		}
-		await platform.status(`Looking up ${index + 1} of ${unique.length}…`);
+		await platform.status(`Looking up ${index + 1} of ${queries.length}…`);
 		const outcome = await lookup(query);
 		if (outcome.charge && outcome.propertySlug !== null && state.slugs.includes(outcome.propertySlug)) {
-			await platform.push([
-				{
-					query,
-					status: "duplicate",
-					message: "The same home as an earlier input. Not charged.",
-					candidates: [],
-				},
-			]);
+			await platform.push([duplicate(query)]);
 			state.free++;
 		} else if (outcome.charge) {
 			const charged = await platform.charge([outcome.item], event, `${event}:${index}`);
 			if (charged === 0) {
-				skipped = unique.length - index;
+				skipped = queries.length - index;
 				break;
 			}
 			if (outcome.propertySlug !== null) state.slugs.push(outcome.propertySlug);
@@ -103,6 +115,7 @@ export async function lookupEach<T extends object>(
 			await platform.push([outcome.item]);
 			state.free++;
 		}
+		state.keys.push(key);
 		state.next = index + 1;
 	}
 	return { delivered: state.delivered, free: state.free, skipped };

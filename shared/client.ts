@@ -96,7 +96,6 @@ export function createClient(options: ClientOptions): HuislyClient {
 	/** One attempt: the parsed body, or an error. RetryableFailure means "no usable answer". */
 	async function attempt<T>(method: "GET" | "POST", path: string, body: string | undefined): Promise<T> {
 		let response: Response;
-		let text: string;
 		try {
 			response = await doFetch(`${API_ORIGIN}${path}`, {
 				method,
@@ -111,13 +110,21 @@ export function createClient(options: ClientOptions): HuislyClient {
 				...(body === undefined ? {} : { body }),
 				signal: AbortSignal.timeout(timeoutMs),
 			});
-			text = await response.text();
 		} catch {
-			// A timeout, a reset connection or a DNS failure, before or while reading the body.
+			// A timeout, a reset connection or a DNS failure.
 			throw new RetryableFailure("no answer");
 		}
+		// Decide on the status and headers first: a body that stalls must not change the outcome.
 		if (response.status >= 300 && response.status < 400) {
+			await response.body?.cancel().catch(() => {});
 			throw new HuislyApiError(response.status, "unexpected_redirect", "", undefined, requestIdOf(response));
+		}
+		let text: string;
+		try {
+			text = await response.text();
+		} catch {
+			if (response.ok) throw new RetryableFailure("no answer");
+			text = "";
 		}
 		if (response.ok) {
 			try {

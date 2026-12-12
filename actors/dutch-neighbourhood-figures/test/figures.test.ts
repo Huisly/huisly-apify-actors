@@ -26,9 +26,10 @@ describe("neighbourhood figures", () => {
 		const message = await run(input, fake, platform);
 		assert.equal(platform.charges[EVENT], 1);
 		assert.equal(fake.count("GET", "/data/v1/places/insights"), 1);
-		const [, second] = platform.items as { status: string; message: string }[];
-		assert.equal(second?.status, "not_found");
-		assert.match(second?.message ?? "", /neighborhood:centrum-/);
+		const [, second, third] = platform.items as { status: string; message: string }[];
+		assert.match(second?.message ?? "", /same place as an earlier input/);
+		assert.equal(third?.status, "not_found");
+		assert.match(third?.message ?? "", /neighborhood:centrum-/);
 		assert.match(message, /Figures for 1 of 3/);
 	});
 

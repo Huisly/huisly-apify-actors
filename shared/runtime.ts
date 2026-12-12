@@ -12,25 +12,50 @@ import { InputError, type Platform } from "./platform.ts";
 /** Synthetic Apify event that would charge every dataset row, including the free ones. */
 const ITEM_EVENT = "apify-default-dataset-item";
 
-function apifyPlatform(apiKey: string): Platform {
+interface Pending {
+	event: string;
+	chargeKey: string;
+	items: Record<string, unknown>[];
+}
+
+const PENDING = "PENDING_DELIVERY";
+
+/**
+ * Charge and push as one step that survives a migration: the charge's items are saved before the
+ * charge, and a run that resumes delivers a saved charge first (the charge key makes the repeat
+ * free). Delivered keys are remembered, so work redone after a resume is neither charged nor
+ * pushed again.
+ */
+async function apifyPlatform(apiKey: string): Promise<Platform> {
+	const delivered = await Actor.useState<Record<string, number>>("DELIVERED_CHARGES", {});
+	const deliver = async ({ event, chargeKey, items }: Pending): Promise<number> => {
+		await Actor.setValue(PENDING, { event, chargeKey, items });
+		const result = await Actor.charge({ eventName: event, count: items.length, idempotencyKey: chargeKey });
+		const charged = Actor.getChargingManager().getPricingInfo().isPayPerEvent
+			? result.chargedCount
+			: items.length;
+		if (charged > 0) await Actor.pushData(items.slice(0, charged));
+		delivered[chargeKey] = charged;
+		await Actor.setValue(PENDING, null);
+		return charged;
+	};
+	const pending = (await Actor.getValue(PENDING)) as Pending | null;
+	if (pending && delivered[pending.chargeKey] === undefined) await deliver(pending);
+
 	const charging = Actor.getChargingManager();
 	// The SDK reads a maximum cost of 0 as "no limit"; the platform means "nothing".
-	const zeroLimit = Actor.isAtHome() && Number(process.env["ACTOR_MAX_TOTAL_CHARGE_USD"]) === 0;
+	const limit = process.env["ACTOR_MAX_TOTAL_CHARGE_USD"]?.trim();
+	const zeroLimit = Actor.isAtHome() && limit !== undefined && limit !== "" && Number(limit) === 0;
 	const clean = (items: readonly object[]) => redactValue([...items], apiKey) as Record<string, unknown>[];
 	const remaining = (event: string) =>
 		zeroLimit ? 0 : charging.calculateMaxEventChargeCountWithinLimit(event);
 	return {
 		async charge(items, event, chargeKey) {
+			const done = delivered[chargeKey];
+			if (done !== undefined) return done;
 			const allowed = Math.min(items.length, remaining(event));
 			if (allowed <= 0) return 0;
-			// Charge first, with a key that stays the same if the run resumes after a migration, then
-			// push exactly what was charged.
-			const result = await Actor.charge({ eventName: event, count: allowed, idempotencyKey: chargeKey });
-			const charged = Actor.getChargingManager().getPricingInfo().isPayPerEvent
-				? result.chargedCount
-				: allowed;
-			if (charged > 0) await Actor.pushData(clean(items.slice(0, charged)));
-			return charged;
+			return deliver({ event, chargeKey, items: clean(items.slice(0, allowed)) });
 		},
 		async push(items) {
 			if (items.length > 0) await Actor.pushData(clean(items));
@@ -63,7 +88,7 @@ function clientFor(apiKey: string): HuislyClient {
 	return createClient({
 		apiKey,
 		onRetry: ({ attempt, waitSeconds, reason }) =>
-			log.warning(`Huisly Data API: ${reason}; retry ${attempt} in ${waitSeconds} s`),
+			log.warning(redact(`Huisly Data API: ${reason}; retry ${attempt} in ${waitSeconds} s`, apiKey)),
 	});
 }
 
@@ -84,7 +109,7 @@ export async function runActor<I>(
 		const input = parse((await Actor.getInput()) ?? {});
 		if (!apiKey) throw new Error("HUISLY_API_KEY is not set.");
 		checkPricing(event);
-		const message = await run(input, clientFor(apiKey), apifyPlatform(apiKey));
+		const message = await run(input, clientFor(apiKey), await apifyPlatform(apiKey));
 		await Actor.exit(redact(message, apiKey));
 	} catch (error) {
 		const message = redact(userMessage(error), apiKey);

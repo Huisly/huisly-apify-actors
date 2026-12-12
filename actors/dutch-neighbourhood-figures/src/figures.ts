@@ -119,39 +119,36 @@ interface FiguresState {
 	seen: string[];
 }
 
-/** True when the answer holds at least one figure, so it is worth a charge. */
-export function hasFigures(figures: PlaceInsights): boolean {
-	return figures.metrics.length > 0 || figures.liveability !== null || (figures.crime?.years.length ?? 0) > 0;
+/** True when the answer holds at least one figure the item will show, so it is worth a charge. */
+export function hasFigures(figures: PlaceInsights, includeAllFigures = true): boolean {
+	const headline: readonly string[] = Object.values(HEADLINE);
+	const shown = includeAllFigures ? figures.metrics : figures.metrics.filter((m) => headline.includes(m.key));
+	return shown.length > 0 || figures.liveability !== null || (figures.crime?.years.length ?? 0) > 0;
 }
 
 export async function run(input: FiguresInput, client: HuislyClient, platform: Platform): Promise<string> {
 	const allowed = input.placeType ? [input.placeType] : FIGURE_TYPES;
 	const state = await platform.state<FiguresState>("progress", { next: 0, delivered: 0, free: 0, seen: [] });
-	let skipped = 0;
 	const free = async (query: string, message: string) => {
 		await platform.push([{ query, status: "not_found", message: `${message} Not charged.` }]);
 		state.free++;
 	};
-	while (state.next < input.places.length) {
-		const index = state.next;
-		const query = input.places[index] ?? "";
-		if (platform.remaining(EVENT) < 1) {
-			skipped = input.places.length - index;
-			platform.warning(`Reached the maximum cost per run; ${skipped} place(s) not looked up.`);
-			break;
-		}
-		await platform.status(`Reading figures for ${index + 1} of ${input.places.length}…`);
-		state.next = index + 1;
+
+	/** One place: "done" once its outcome is recorded, "stop" when the budget ran out. */
+	async function figuresFor(index: number, query: string): Promise<"done" | "stop"> {
 		let place: Awaited<ReturnType<typeof resolvePlace>>;
 		try {
 			place = await resolvePlace(client, query, allowed, { strict: true });
 		} catch (error) {
 			if (!(error instanceof PlaceNotFoundError)) throw error;
 			await free(query, error.message);
-			continue;
+			return "done";
 		}
 		const key = `${place.type}:${place.slug}`;
-		if (state.seen.includes(key)) continue;
+		if (state.seen.includes(key)) {
+			await free(query, `The same place as an earlier input: ${place.description}.`);
+			return "done";
+		}
 		let figures: PlaceInsights;
 		try {
 			figures = await client.get<PlaceInsights>("/data/v1/places/insights", {
@@ -164,24 +161,34 @@ export async function run(input: FiguresInput, client: HuislyClient, platform: P
 				(error.code === "unknown_place" || error.code === "validation_failed");
 			if (!unknown) throw error;
 			await free(query, `No figures for ${place.description}.`);
-			continue;
+			return "done";
 		}
-		if (!hasFigures(figures)) {
+		if (!hasFigures(figures, input.includeAllFigures)) {
 			await free(query, `No figures are published for ${place.description}.`);
-			continue;
+			return "done";
 		}
-		const charged = await platform.charge(
-			[toItem(query, figures, input.includeAllFigures)],
-			EVENT,
-			`${EVENT}:${index}`,
-		);
-		if (charged === 0) {
-			state.next = index;
-			skipped = input.places.length - index;
-			break;
-		}
+		const item = toItem(query, figures, input.includeAllFigures);
+		if ((await platform.charge([item], EVENT, `${EVENT}:${index}`)) === 0) return "stop";
 		state.seen.push(key);
 		state.delivered++;
+		return "done";
+	}
+
+	let skipped = 0;
+	while (state.next < input.places.length) {
+		const index = state.next;
+		let outcome: "done" | "stop" = "stop";
+		if (platform.remaining(EVENT) >= 1) {
+			await platform.status(`Reading figures for ${index + 1} of ${input.places.length}…`);
+			outcome = await figuresFor(index, input.places[index] ?? "");
+		}
+		if (outcome === "stop") {
+			skipped = input.places.length - index;
+			platform.warning(`Reached the maximum cost per run; ${skipped} place(s) not looked up.`);
+			break;
+		}
+		// Only now, with the outcome recorded, move on: a migration mid-lookup redoes this place.
+		state.next = index + 1;
 	}
 	const parts = [`Figures for ${state.delivered} of ${input.places.length} place(s).`];
 	if (state.free > 0)

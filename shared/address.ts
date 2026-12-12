@@ -128,6 +128,16 @@ function spellsAt(tokens: readonly string[], start: number, target: string): num
  */
 export function exactHomes(query: string, homes: readonly FoundHome[]): FoundHome[] {
 	const tokens = words(query);
+	// The town named in the query, if any, decides; a municipality only when no town matches.
+	const inTown = exactIn(tokens, homes, (home) => [home.locality]);
+	return inTown.length > 0 ? inTown : exactIn(tokens, homes, (home) => [home.municipality]);
+}
+
+function exactIn(
+	tokens: readonly string[],
+	homes: readonly FoundHome[],
+	places: (home: FoundHome) => (string | null | undefined)[],
+): FoundHome[] {
 	return homes.filter((home) => {
 		const street = words(home.street ?? "").join("");
 		const number = words(
@@ -145,7 +155,7 @@ export function exactHomes(query: string, homes: readonly FoundHome[]): FoundHom
 		const postalCode = (home.postalCode ?? "").toLowerCase();
 		if (postalCode) rest = spellsAt(tokens, rest, postalCode) ?? rest;
 		const remainder = tokens.slice(rest).join(" ");
-		const towns = [home.locality, home.municipality].map((name) => words(name ?? "").join(" "));
+		const towns = places(home).map((name) => words(name ?? "").join(" "));
 		return remainder === "" || towns.includes(remainder);
 	});
 }

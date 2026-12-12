@@ -14,8 +14,8 @@ AI assistant use them as tools through the [Apify MCP server](https://mcp.apify.
 You pay per result. Not-found and ambiguous inputs, empty searches and errors are never charged, and every Actor
 stops before work that the run's maximum cost would not cover.
 
-Huisly gathers listings from across the Dutch housing market with search and AI, and matches every home to the
-official Dutch registers: the BAG, WOZ values and registered energy labels. Neighbourhood figures come from public
+Huisly gathers listings from across the Dutch housing market with search and AI, and matches homes to the
+official Dutch registers (the BAG, WOZ values and registered energy labels) where they hold the home. Neighbourhood figures come from public
 statistics such as CBS, each with its source and licence.
 
 ## How it works

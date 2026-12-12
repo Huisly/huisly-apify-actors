@@ -20,7 +20,7 @@
 		"check": "npm run lint && npm run typecheck && npm test"
 	},
 	"dependencies": {
-		"apify": "3.8.0"
+		"apify": "4.0.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.10",

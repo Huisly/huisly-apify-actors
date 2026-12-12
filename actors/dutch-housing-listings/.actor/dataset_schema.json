@@ -37,7 +37,7 @@
 				"description": "The basis of statedPriceEur: per-month, per-year, per-m2-year, per-m2-month, per-room, fixed or per-m2. Null when priceEur is as stated."
 			},
 			"livingAreaM2": {
-				"type": ["integer", "null"],
+				"type": ["number", "null"],
 				"description": "Living area in square metres, as advertised."
 			},
 			"bedrooms": {

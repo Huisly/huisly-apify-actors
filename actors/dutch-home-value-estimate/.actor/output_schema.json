@@ -7,7 +7,7 @@
 			"type": "string",
 			"title": "Results",
 			"description": "One item per address: a model estimate of the sale price as a range (not an appraisal / taxatie).",
-			"template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+			"template": "{{links.apiDefaultDatasetUrl}}/items"
 		}
 	}
 }

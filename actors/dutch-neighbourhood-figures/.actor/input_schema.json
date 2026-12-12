@@ -8,7 +8,7 @@
 			"title": "Places in the Netherlands",
 			"type": "array",
 			"editor": "stringList",
-			"description": "Up to 50 municipalities (gemeente), districts (wijk) or neighbourhoods (buurt), by name, e.g. \"Utrecht\", \"Jordaan\". Many districts share a name (\"Centrum\"); then the result lists them as type:slug, free of charge, and you enter the one you mean, e.g. district:jordaan-81vgf697bbr0.",
+			"description": "Up to 50 municipalities (gemeente), districts (wijk) or neighbourhoods (buurt), by name, e.g. \"Utrecht\", \"Jordaan\". Many districts share a name (\"Centrum\"); then the result lists them as type:slug, free of charge, and you enter the one you mean, e.g. district:jordaan-81vgf697bbr0. Names are at most 100 characters.",
 			"prefill": ["Jordaan"],
 			"example": ["Utrecht", "Jordaan"],
 			"minItems": 1,
@@ -18,7 +18,7 @@
 			"title": "Kind of place",
 			"type": "string",
 			"editor": "select",
-			"description": "Only match this kind of place. Leave empty to match a municipality first, then a district, then a neighbourhood.",
+			"description": "Only match this kind of place. Leave empty to match any kind; a name that fits places of different kinds is then listed with its options instead of guessed.",
 			"enum": ["municipality", "district", "neighborhood"],
 			"enumTitles": ["Municipality (gemeente)", "District (wijk)", "Neighbourhood (buurt)"]
 		},

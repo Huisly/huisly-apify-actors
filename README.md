@@ -39,7 +39,10 @@ test/                        Shared tests, schema checks and API fixtures
 
 - Node 22.18+ runs the TypeScript sources directly (type stripping); the images use `apify/actor-node:24`.
 - The client retries a 429 (as `Retry-After` asks), a 5xx, a timeout or a dropped connection, with backoff.
-- The API key goes only to `api.huisly.nl` and never into a log line, an error or a dataset item.
+- The API key goes only to `https://api.huisly.nl` (redirects are never followed) and never into a log line, an
+  error, a status message or a dataset item; any copy of it in an answer is redacted.
+- Charges carry stable idempotency keys and progress is kept across a migration, so a resumed run never charges the
+  same result twice. Duplicate inputs and repeated listings are not charged.
 - Items are built field by field: facts and links, no listing descriptions or photos, no names or contact details
   of agents or landlords.
 
@@ -58,8 +61,12 @@ echo '{"addresses":["1012 JS 1"]}' > storage/key_value_stores/default/INPUT.json
 HUISLY_API_KEY=... node actors/dutch-property-lookup/src/main.ts
 ```
 
-Deploy (maintainers): `apify push` from an Actor's folder, with the `huislyApiKey` secret set
-(`apify secrets add huislyApiKey ...`).
+Deploy (maintainers): from a fresh clone of a reviewed commit on `main` (the monorepo push uploads every file Git
+tracks or does not ignore), with apify-cli 1.14 or later and the `huislyApiKey` secret set
+(`apify secrets add huislyApiKey ...`), run `apify push` in each Actor's folder. Each Actor is priced per event:
+`listing` $0.001, `property` $0.10, `area` $0.10, `estimate` $0.15, plus Apify's `apify-actor-start` event and no
+price on `apify-default-dataset-item`. On Apify, an Actor refuses to start paid work when its pricing differs from
+that.
 
 ## Licence and support
 

@@ -3,12 +3,13 @@
  * and out, typed errors, and retries with backoff on a 429, a 5xx, a timeout or a dropped
  * connection. The API charges neither errors nor retries.
  *
- * The key never appears in an error, a log line or a dataset item: errors carry only the status,
- * the API's error code and message, and the request id.
+ * The key only ever goes to https://api.huisly.nl, and it never appears in an error, a log line or
+ * a dataset item: errors carry only the status, a checked error code, the API's message with any
+ * copy of the key removed, and the request id.
  */
 import { setTimeout as sleep } from "node:timers/promises";
 
-export const DEFAULT_BASE_URL = "https://api.huisly.nl";
+export const API_ORIGIN = "https://api.huisly.nl";
 export const USER_AGENT = "huisly-apify-actors/1.0 (+https://github.com/Huisly/huisly-apify-actors)";
 
 /** An error response: `{ "error": { "code", "message", "details"? } }`. Branch on `code`. */
@@ -19,13 +20,23 @@ export class HuislyApiError extends Error {
 	readonly details: unknown;
 	/** The `X-Request-Id` header, for Huisly support. */
 	readonly requestId: string | null;
+	/** The `Retry-After` header in seconds, when the API sent one. */
+	readonly retryAfterSeconds: number | null;
 
-	constructor(status: number, code: string, message: string, details: unknown, requestId: string | null) {
+	constructor(
+		status: number,
+		code: string,
+		message: string,
+		details: unknown,
+		requestId: string | null,
+		retryAfterSeconds: number | null = null,
+	) {
 		super(`${status} ${code}: ${message}`);
 		this.status = status;
 		this.code = code;
 		this.details = details;
 		this.requestId = requestId;
+		this.retryAfterSeconds = retryAfterSeconds;
 	}
 }
 
@@ -36,13 +47,13 @@ export class HuislyNetworkError extends Error {
 
 export interface ClientOptions {
 	apiKey: string;
-	baseUrl?: string;
 	/** Retries after a 429, a 5xx or a network failure. Default 4. */
 	maxRetries?: number;
 	/** Longest single wait between attempts, in seconds. Default 30. */
 	maxWaitSeconds?: number;
 	/** Per-attempt timeout, in milliseconds. Default 30 000. */
 	timeoutMs?: number;
+	/** For tests: a stand-in for `fetch`. Requests still name the production origin. */
 	fetch?: typeof fetch;
 	wait?: (milliseconds: number) => Promise<unknown>;
 	/** Called before each retry, for a log line. Never receives the key. */
@@ -56,50 +67,91 @@ export interface HuislyClient {
 	post<T>(path: string, body: unknown): Promise<T>;
 }
 
+const CODE = /^[a-z][a-z0-9_]{0,63}$/;
+const REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+
+/** `text` with every copy of `secret` replaced. */
+export function redact(text: string, secret: string): string {
+	return secret.length >= 8 ? text.split(secret).join("[redacted]") : text;
+}
+
+/** A JSON value with every copy of `secret` replaced in its strings. */
+export function redactValue<T>(value: T, secret: string): T {
+	if (value === undefined) return value;
+	const text = JSON.stringify(value);
+	return text.includes(secret) && secret.length >= 8 ? (JSON.parse(redact(text, secret)) as T) : value;
+}
+
+class RetryableFailure extends Error {}
+
 export function createClient(options: ClientOptions): HuislyClient {
-	if (!options.apiKey.trim()) throw new Error("The Huisly API key is empty.");
-	const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+	const apiKey = options.apiKey.trim();
+	if (!apiKey) throw new Error("The Huisly API key is empty.");
 	const maxRetries = options.maxRetries ?? 4;
 	const maxWaitSeconds = options.maxWaitSeconds ?? 30;
 	const timeoutMs = options.timeoutMs ?? 30_000;
 	const doFetch = options.fetch ?? fetch;
 	const wait = options.wait ?? sleep;
 
-	async function request<T>(method: "GET" | "POST", path: string, body?: string): Promise<T> {
-		for (let attempt = 0; ; attempt++) {
-			let response: Response;
+	/** One attempt: the parsed body, or an error. RetryableFailure means "no usable answer". */
+	async function attempt<T>(method: "GET" | "POST", path: string, body: string | undefined): Promise<T> {
+		let response: Response;
+		let text: string;
+		try {
+			response = await doFetch(`${API_ORIGIN}${path}`, {
+				method,
+				// A redirect is never followed: the key must not travel to another URL.
+				redirect: "manual",
+				headers: {
+					"X-API-Key": apiKey,
+					Accept: "application/json",
+					"User-Agent": USER_AGENT,
+					...(body === undefined ? {} : { "Content-Type": "application/json" }),
+				},
+				...(body === undefined ? {} : { body }),
+				signal: AbortSignal.timeout(timeoutMs),
+			});
+			text = await response.text();
+		} catch {
+			// A timeout, a reset connection or a DNS failure, before or while reading the body.
+			throw new RetryableFailure("no answer");
+		}
+		if (response.status >= 300 && response.status < 400) {
+			throw new HuislyApiError(response.status, "unexpected_redirect", "", undefined, requestIdOf(response));
+		}
+		if (response.ok) {
 			try {
-				response = await doFetch(`${baseUrl}${path}`, {
-					method,
-					redirect: "error",
-					headers: {
-						"X-API-Key": options.apiKey,
-						Accept: "application/json",
-						"User-Agent": USER_AGENT,
-						...(body === undefined ? {} : { "Content-Type": "application/json" }),
-					},
-					...(body === undefined ? {} : { body }),
-					signal: AbortSignal.timeout(timeoutMs),
-				});
-			} catch (cause) {
-				// A timeout, a reset connection or a DNS failure. Reads are safe to repeat.
-				if (attempt >= maxRetries) {
-					throw new HuislyNetworkError("The Huisly Data API did not answer.", { cause });
+				return redactValue(JSON.parse(text) as T, apiKey);
+			} catch {
+				throw new RetryableFailure("unreadable answer");
+			}
+		}
+		throw toError(response, text, apiKey);
+	}
+
+	async function request<T>(method: "GET" | "POST", path: string, body?: string): Promise<T> {
+		for (let tries = 0; ; tries++) {
+			let waitSeconds: number;
+			let reason: string;
+			try {
+				return await attempt<T>(method, path, body);
+			} catch (error) {
+				if (error instanceof RetryableFailure) {
+					if (tries >= maxRetries) {
+						throw new HuislyNetworkError("The Huisly Data API did not answer.");
+					}
+					waitSeconds = backoffSeconds(tries);
+					reason = error.message;
+				} else if (error instanceof HuislyApiError && (error.status === 429 || error.status >= 500)) {
+					if (tries >= maxRetries) throw error;
+					waitSeconds = error.retryAfterSeconds ?? backoffSeconds(tries);
+					if (waitSeconds > maxWaitSeconds) throw error;
+					reason = `${error.status} ${error.code}`;
+				} else {
+					throw error;
 				}
-				const waitSeconds = backoffSeconds(attempt);
-				options.onRetry?.({ attempt: attempt + 1, waitSeconds, reason: "no answer" });
-				await wait(waitSeconds * 1000);
-				continue;
 			}
-			if (response.ok) {
-				return (await response.json()) as T;
-			}
-			const error = await toError(response);
-			const retryable = response.status === 429 || response.status >= 500;
-			if (!retryable || attempt >= maxRetries) throw error;
-			const waitSeconds = retryAfterSeconds(response.headers.get("retry-after")) ?? backoffSeconds(attempt);
-			if (waitSeconds > maxWaitSeconds) throw error;
-			options.onRetry?.({ attempt: attempt + 1, waitSeconds, reason: `${response.status} ${error.code}` });
+			options.onRetry?.({ attempt: tries + 1, waitSeconds, reason });
 			await wait(waitSeconds * 1000);
 		}
 	}
@@ -130,19 +182,29 @@ export function retryAfterSeconds(header: string | null): number | null {
 	return Number(header.trim());
 }
 
-async function toError(response: Response): Promise<HuislyApiError> {
-	const requestId = response.headers.get("x-request-id");
-	const text = await response.text();
+function requestIdOf(response: Response): string | null {
+	const id = response.headers.get("x-request-id");
+	return id !== null && REQUEST_ID.test(id) ? id : null;
+}
+
+function toError(response: Response, text: string, apiKey: string): HuislyApiError {
+	const requestId = requestIdOf(response);
+	const retryAfter = retryAfterSeconds(response.headers.get("retry-after"));
 	try {
-		const body = JSON.parse(text) as {
-			error?: { code?: unknown; message?: unknown; details?: unknown };
-		};
+		const body = JSON.parse(text) as { error?: { code?: unknown; message?: unknown; details?: unknown } };
 		const { code, message, details } = body.error ?? {};
-		if (typeof code === "string") {
-			return new HuislyApiError(response.status, code, String(message ?? ""), details, requestId);
+		if (typeof code === "string" && CODE.test(code)) {
+			return new HuislyApiError(
+				response.status,
+				code,
+				redact(String(message ?? ""), apiKey).slice(0, 500),
+				redactValue(details, apiKey),
+				requestId,
+				retryAfter,
+			);
 		}
 	} catch {
 		// Not JSON: a proxy or load balancer answered. Fall through.
 	}
-	return new HuislyApiError(response.status, "unexpected_response", "", undefined, requestId);
+	return new HuislyApiError(response.status, "unexpected_response", "", undefined, requestId, retryAfter);
 }

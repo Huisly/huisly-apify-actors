@@ -10,7 +10,7 @@
 			},
 			"status": {
 				"type": "string",
-				"description": "found: estimate delivered (charged). ambiguous: several homes match, see candidates (not charged). not_found: unknown address, or no estimate for this home (not charged). no_data: no range returned (not charged)."
+				"description": "found: estimate delivered (charged). ambiguous: several homes match, see candidates (not charged). not_found: unknown address, or no estimate for this home (not charged). no_data: no range returned (not charged). duplicate: the same home as an earlier input (not charged)."
 			},
 			"message": {
 				"type": ["string", "null"],
@@ -171,7 +171,9 @@
 					"asOf",
 					"askingPriceEur",
 					"askingPriceVsEstimate",
-					"huislyUrl"
+					"huislyUrl",
+					"notice",
+					"message"
 				]
 			},
 			"display": {
@@ -220,6 +222,14 @@
 					"huislyUrl": {
 						"label": "Huisly page",
 						"format": "link"
+					},
+					"notice": {
+						"label": "Notice",
+						"format": "text"
+					},
+					"message": {
+						"label": "Message",
+						"format": "text"
 					}
 				}
 			}

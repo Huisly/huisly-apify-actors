@@ -121,12 +121,14 @@ function spellsAt(tokens: readonly string[], start: number, target: string): num
 }
 
 /**
- * The homes whose street and full house number the query spells exactly, narrowed to the town the
- * query names when that still leaves at least one.
+ * The homes the query names exactly: it starts with the home's street and full house number
+ * (letter and addition included), and whatever follows is only the home's postal code and its town
+ * or municipality. "Dam 1, Amsterdam" names Dam 1 in Amsterdam; "Dam 1-9", "Dam 10" and
+ * "Dam 1, Rotterdam" do not.
  */
 export function exactHomes(query: string, homes: readonly FoundHome[]): FoundHome[] {
 	const tokens = words(query);
-	const exact = homes.filter((home) => {
+	return homes.filter((home) => {
 		const street = words(home.street ?? "").join("");
 		const number = words(
 			houseNumberText({
@@ -136,16 +138,16 @@ export function exactHomes(query: string, homes: readonly FoundHome[]): FoundHom
 			}),
 		).join("");
 		if (!street || !number) return false;
-		for (let start = 0; start < tokens.length; start++) {
-			const afterStreet = spellsAt(tokens, start, street);
-			if (afterStreet !== null && spellsAt(tokens, afterStreet, number) !== null) return true;
-		}
-		return false;
+		const afterStreet = spellsAt(tokens, 0, street);
+		if (afterStreet === null) return false;
+		let rest = spellsAt(tokens, afterStreet, number);
+		if (rest === null) return false;
+		const postalCode = (home.postalCode ?? "").toLowerCase();
+		if (postalCode) rest = spellsAt(tokens, rest, postalCode) ?? rest;
+		const remainder = tokens.slice(rest).join(" ");
+		const towns = [home.locality, home.municipality].map((name) => words(name ?? "").join(" "));
+		return remainder === "" || towns.includes(remainder);
 	});
-	if (exact.length <= 1) return exact;
-	const joined = ` ${tokens.join(" ")} `;
-	const inTown = exact.filter((home) => joined.includes(` ${words(home.locality ?? "").join(" ")} `));
-	return inTown.length > 0 ? inTown : exact;
 }
 
 function toCandidate(home: FoundHome): Candidate {

@@ -58,13 +58,21 @@ function range(scenario: ValuationScenario) {
 export function toItem(query: string, valuation: SaleValuation) {
 	const [main, ...others] = valuation.scenarios;
 	if (main === undefined) return null;
+	const mainRange = range(main);
+	if (
+		mainRange.estimateEur === null ||
+		mainRange.estimateLowEur === null ||
+		mainRange.estimateHighEur === null
+	) {
+		return null;
+	}
 	const { evidence } = valuation;
 	return {
 		query,
 		status: "found" as const,
 		message: null,
 		...(valuation.property ? homeFields(valuation.property) : {}),
-		...range(main),
+		...mainRange,
 		otherScenarios: others.map(range),
 		asOf: valuation.asOf,
 		method: valuation.method,
@@ -91,22 +99,23 @@ export type ValuationItem = NonNullable<ReturnType<typeof toItem>>;
 export async function lookupEstimate(client: HuislyClient, query: string): Promise<Outcome<ValuationItem>> {
 	const resolved = await lookupHome<SaleValuation>(client, "/data/v1/valuations/lookup", query, {
 		valuation_unavailable:
-			"No estimate for this home: it is outside the model's coverage or not a home the model values. Not charged.",
+			"No estimate for this home: it is outside the model's coverage or not a home the model values.",
 	});
 	if (resolved.status !== "found") return { charge: false, item: unresolved(query, resolved) };
-	const item = toItem(query, resolved.value);
+	const valuation = resolved.value;
+	const item = toItem(query, valuation);
 	if (item === null) {
 		return {
 			charge: false,
 			item: {
 				query,
 				status: "no_data",
-				message: "The model returned no price range for this home.",
+				message: "The model returned no price range for this home. Not charged.",
 				candidates: [],
 			},
 		};
 	}
-	return { charge: true, item };
+	return { charge: true, item, propertySlug: valuation.property?.slug ?? null };
 }
 
 export async function run(input: ValuationInput, client: HuislyClient, platform: Platform): Promise<string> {

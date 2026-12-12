@@ -36,15 +36,26 @@ import {
 export const EVENT = "listing";
 const PAGE_SIZE = 50;
 const MAX_RESULTS = 10_000;
-/** Most specific last: a name that is both a municipality and a town is the municipality. */
+/**
+ * When one name fits places of several kinds, the earliest kind here wins: "Utrecht" is the city
+ * (town), not the municipality that also holds Vleuten and De Meern. `municipality:slug` picks the
+ * municipality.
+ */
 const PLACE_ORDER: readonly PlaceType[] = [
-	"municipality",
 	"locality",
+	"municipality",
 	"district",
 	"neighborhood",
 	"postal-code",
 	"public-space",
 ];
+
+interface ListingsState {
+	cursor: string | null;
+	pages: number;
+	ids: string[];
+	done: boolean;
+}
 
 export interface ListingsInput {
 	places: string[];
@@ -174,34 +185,47 @@ export async function run(input: ListingsInput, client: HuislyClient, platform: 
 	await platform.status(`Searching homes ${kind} in ${where}…`);
 
 	const search = buildSearch(input, [...places.values()]);
-	let cursor: string | null = null;
-	let pushed = 0;
-	let pages = 0;
+	// Kept across a migration: where paging stands and which listings were delivered.
+	const state = await platform.state<ListingsState>("progress", {
+		cursor: null,
+		pages: 0,
+		ids: [],
+		done: false,
+	});
+	const seen = new Set(state.ids);
 	let budgetReached = false;
 
-	while (pushed < input.maxResults) {
+	while (!state.done && seen.size < input.maxResults) {
 		const budget = platform.remaining(EVENT);
 		if (budget < 1) {
 			budgetReached = true;
 			break;
 		}
 		// Never ask for more listings than the user wants or may be charged for.
-		const limit = Math.min(PAGE_SIZE, input.maxResults - pushed, budget);
-		const body = cursor === null ? { ...search, limit } : { ...search, limit, cursor };
+		const wanted = Math.min(input.maxResults - seen.size, budget);
+		const limit = Math.min(PAGE_SIZE, wanted);
+		const body = state.cursor === null ? { ...search, limit } : { ...search, limit, cursor: state.cursor };
 		const page: SearchListingsResponse = await client.post("/data/v1/listings/search", body);
-		pages++;
-		const items = page.data.map(toItem);
-		const count = await platform.push(items, EVENT);
-		pushed += count;
-		cursor = page.pagination.nextCursor;
-		if (count < items.length) {
+		const previous = state.cursor;
+		const fresh = page.data.filter((listing) => !seen.has(listing.id)).slice(0, wanted);
+		const charged = await platform.charge(fresh.map(toItem), EVENT, `${EVENT}:page:${state.pages}`);
+		for (const listing of fresh.slice(0, charged)) {
+			seen.add(listing.id);
+			state.ids.push(listing.id);
+		}
+		state.pages++;
+		state.cursor = page.pagination.nextCursor;
+		if (charged < fresh.length) {
 			budgetReached = true;
 			break;
 		}
-		if (cursor === null) break;
-		await platform.status(`Found ${pushed} listings ${kind} in ${where} so far…`);
+		// The last page, or a page that moved nothing forward: stop rather than pay for loops.
+		if (state.cursor === null || state.cursor === previous || page.data.length === 0) state.done = true;
+		else await platform.status(`Found ${seen.size} listings ${kind} in ${where} so far…`);
 	}
-	const moreAvailable = cursor !== null;
+	const pushed = seen.size;
+	const pages = state.pages;
+	const moreAvailable = !state.done && state.cursor !== null;
 
 	platform.info(`${pushed} listings in ${pages} page${pages === 1 ? "" : "s"}.`);
 	if (pushed === 0 && !budgetReached) {

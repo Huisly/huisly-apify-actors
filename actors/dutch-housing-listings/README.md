@@ -31,8 +31,10 @@ landlords. Open the Huisly page for the full picture of the home.
 3. Add filters if you like: price, property types, living area, bedrooms, energy label, furnishing.
 4. Run. Download the results as JSON, CSV, Excel, or read them through the API.
 
-When a name fits several places (many towns have a "Centrum"), the run stops and lists each one as `type:slug`, for
-example `district:jordaan-81vgf697bbr0`. Enter that instead of the name.
+A name that is both a town and a municipality means the town: `Utrecht` searches the city of Utrecht, not the
+municipality that also holds Vleuten and De Meern. Each run's status says which place it searched. When a name fits
+several places of the same kind (many towns have a "Centrum"), the run stops and lists each one as `type:slug`, for
+example `district:jordaan-81vgf697bbr0` or `municipality:utrecht-y6dakrnypxa1`. Enter that instead of the name.
 
 ### Input example
 
@@ -97,7 +99,7 @@ curl -X POST "https://api.apify.com/v2/acts/huisly~dutch-housing-listings/run-sy
 
 ## FAQ
 
-**Where do the listings come from?** Huisly gathers listings from across the Dutch housing market with search and AI, and matches every home to the official Dutch registers: the BAG (addresses and buildings), WOZ values and registered energy labels. Neighbourhood figures come from public statistics such as CBS, each with its source and licence in the data.
+**Where do the listings come from?** Huisly gathers listings from across the Dutch housing market with search and AI, and matches homes to the official Dutch registers: the BAG (addresses and buildings), WOZ values and registered energy labels, where they hold the home. Neighbourhood figures come from public statistics such as CBS, each with its source and licence in the data.
 
 **Which listings are included?** Open listings: homes currently offered for rent or for sale, including those
 under offer unless you tick **Only available homes**. Results are ordered by when they were listed, newest first.

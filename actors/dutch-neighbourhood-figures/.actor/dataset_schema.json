@@ -10,7 +10,7 @@
 			},
 			"status": {
 				"type": "string",
-				"description": "found: figures delivered (charged). not_found: no single place matches; message lists the options (not charged)."
+				"description": "found: figures delivered (charged). not_found: no single place matches, or no figures are published for it; message says why and lists the options (not charged)."
 			},
 			"message": {
 				"type": ["string", "null"],
@@ -137,6 +137,8 @@
 			"description": "One row per place: people, homes, WOZ, income and liveability.",
 			"transformation": {
 				"fields": [
+					"query",
+					"status",
 					"name",
 					"placeType",
 					"municipality",
@@ -146,12 +148,21 @@
 					"averageIncomePerResidentEur",
 					"ownerOccupiedSharePct",
 					"liveabilityScore",
-					"huislyUrl"
+					"huislyUrl",
+					"message"
 				]
 			},
 			"display": {
 				"component": "table",
 				"properties": {
+					"query": {
+						"label": "Input",
+						"format": "text"
+					},
+					"status": {
+						"label": "Status",
+						"format": "text"
+					},
 					"name": {
 						"label": "Place",
 						"format": "text"
@@ -191,6 +202,10 @@
 					"huislyUrl": {
 						"label": "Huisly page",
 						"format": "link"
+					},
+					"message": {
+						"label": "Message",
+						"format": "text"
 					}
 				}
 			}
@@ -307,11 +322,11 @@
 				}
 			}
 		},
-		"problems": {
-			"title": "Not found",
-			"description": "Place names without a single match, with the options. Not charged.",
+		"status": {
+			"title": "Input and status",
+			"description": "Every input with its status; for a name without a single match, the options. Only found rows are charged.",
 			"transformation": {
-				"fields": ["query", "status", "message"]
+				"fields": ["query", "status", "message", "name", "placeType"]
 			},
 			"display": {
 				"component": "table",
@@ -326,6 +341,14 @@
 					},
 					"message": {
 						"label": "Message",
+						"format": "text"
+					},
+					"name": {
+						"label": "Place",
+						"format": "text"
+					},
+					"placeType": {
+						"label": "Type",
 						"format": "text"
 					}
 				}

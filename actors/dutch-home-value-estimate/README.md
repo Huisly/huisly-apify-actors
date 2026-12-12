@@ -1,6 +1,6 @@
 # Dutch Home Value Estimate: what is a home in the Netherlands worth?
 
-**Get a model estimate of the sale price of any Dutch home from its postcode and house number: a price range with
+**Get a model estimate of the sale price of a Dutch home from its postcode and house number: a price range with
 a central value, a narrower likely range, how the asking price compares, and how well the model did on recent
 sales.** One row per address, with a link to the home on Huisly.
 
@@ -100,7 +100,7 @@ mortgage needs a registered appraiser (taxateur) who visits the home.
 with the CBS price index, combined with the asking prices of similar homes for sale nearby, and checked against
 published sales. `testedSales` and `shareOfTestedSalesInRange` show how often recent sales fell inside the range.
 
-**Where does the data come from?** Huisly gathers listings from across the Dutch housing market with search and AI, and matches every home to the official Dutch registers: the BAG (addresses and buildings), WOZ values and registered energy labels. Neighbourhood figures come from public statistics such as CBS, each with its source and licence in the data.
+**Where does the data come from?** Huisly gathers listings from across the Dutch housing market with search and AI, and matches homes to the official Dutch registers: the BAG (addresses and buildings), WOZ values and registered energy labels, where they hold the home. Neighbourhood figures come from public statistics such as CBS, each with its source and licence in the data.
 
 ## Other Huisly Actors for Dutch real estate data
 

@@ -7,7 +7,7 @@
 			"type": "string",
 			"title": "Results",
 			"description": "Open listings for rent or for sale in the Netherlands, one item per listing, newest first.",
-			"template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+			"template": "{{links.apiDefaultDatasetUrl}}/items"
 		}
 	}
 }

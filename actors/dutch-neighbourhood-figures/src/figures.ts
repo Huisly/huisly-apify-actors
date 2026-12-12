@@ -14,6 +14,8 @@ import { PlaceNotFoundError, resolvePlace } from "../../../shared/places.ts";
 import type { Platform } from "../../../shared/platform.ts";
 import type { FigurePlaceType, PlaceAttribution, PlaceInsights } from "../../../shared/types.ts";
 
+type PlaceCrimeYear = NonNullable<PlaceInsights["crime"]>["years"][number];
+
 export const EVENT = "area";
 export const MAX_PLACES = 50;
 const FIGURE_TYPES: readonly FigurePlaceType[] = ["municipality", "district", "neighborhood"];
@@ -61,7 +63,10 @@ export function toItem(query: string, figures: PlaceInsights, includeAllFigures:
 	const headline = Object.fromEntries(
 		Object.entries(HEADLINE).map(([column, key]) => [column, latest.get(key) ?? null]),
 	) as Record<keyof typeof HEADLINE, number | null>;
-	const newestCrime = figures.crime?.years.reduce((a, b) => (b.year > a.year ? b : a));
+	const newestCrime = figures.crime?.years.reduce<PlaceCrimeYear | undefined>(
+		(newest, year) => (newest === undefined || year.year > newest.year ? year : newest),
+		undefined,
+	);
 	const metrics = [...figures.metrics]
 		.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
 		.map((metric) => {
@@ -107,31 +112,46 @@ export function toItem(query: string, figures: PlaceInsights, includeAllFigures:
 
 export type FiguresItem = ReturnType<typeof toItem>;
 
+interface FiguresState {
+	next: number;
+	delivered: number;
+	free: number;
+	seen: string[];
+}
+
+/** True when the answer holds at least one figure, so it is worth a charge. */
+export function hasFigures(figures: PlaceInsights): boolean {
+	return figures.metrics.length > 0 || figures.liveability !== null || (figures.crime?.years.length ?? 0) > 0;
+}
+
 export async function run(input: FiguresInput, client: HuislyClient, platform: Platform): Promise<string> {
 	const allowed = input.placeType ? [input.placeType] : FIGURE_TYPES;
-	const seen = new Set<string>();
-	let delivered = 0;
-	let free = 0;
+	const state = await platform.state<FiguresState>("progress", { next: 0, delivered: 0, free: 0, seen: [] });
 	let skipped = 0;
-	for (const [index, query] of input.places.entries()) {
+	const free = async (query: string, message: string) => {
+		await platform.push([{ query, status: "not_found", message: `${message} Not charged.` }]);
+		state.free++;
+	};
+	while (state.next < input.places.length) {
+		const index = state.next;
+		const query = input.places[index] ?? "";
 		if (platform.remaining(EVENT) < 1) {
 			skipped = input.places.length - index;
 			platform.warning(`Reached the maximum cost per run; ${skipped} place(s) not looked up.`);
 			break;
 		}
 		await platform.status(`Reading figures for ${index + 1} of ${input.places.length}…`);
+		state.next = index + 1;
 		let place: Awaited<ReturnType<typeof resolvePlace>>;
 		try {
-			place = await resolvePlace(client, query, allowed);
+			place = await resolvePlace(client, query, allowed, { strict: true });
 		} catch (error) {
 			if (!(error instanceof PlaceNotFoundError)) throw error;
-			await platform.push([{ query, status: "not_found", message: error.message }]);
-			free++;
+			await free(query, error.message);
 			continue;
 		}
 		const key = `${place.type}:${place.slug}`;
-		if (seen.has(key)) continue;
-		seen.add(key);
+		if (state.seen.includes(key)) continue;
 		let figures: PlaceInsights;
 		try {
 			figures = await client.get<PlaceInsights>("/data/v1/places/insights", {
@@ -139,27 +159,33 @@ export async function run(input: FiguresInput, client: HuislyClient, platform: P
 				slug: place.slug,
 			});
 		} catch (error) {
-			if (
-				!(
-					error instanceof HuislyApiError &&
-					(error.code === "unknown_place" || error.code === "validation_failed")
-				)
-			) {
-				throw error;
-			}
-			await platform.push([{ query, status: "not_found", message: `No figures for ${place.description}.` }]);
-			free++;
+			const unknown =
+				error instanceof HuislyApiError &&
+				(error.code === "unknown_place" || error.code === "validation_failed");
+			if (!unknown) throw error;
+			await free(query, `No figures for ${place.description}.`);
 			continue;
 		}
-		const pushed = await platform.push([toItem(query, figures, input.includeAllFigures)], EVENT);
-		if (pushed === 0) {
+		if (!hasFigures(figures)) {
+			await free(query, `No figures are published for ${place.description}.`);
+			continue;
+		}
+		const charged = await platform.charge(
+			[toItem(query, figures, input.includeAllFigures)],
+			EVENT,
+			`${EVENT}:${index}`,
+		);
+		if (charged === 0) {
+			state.next = index;
 			skipped = input.places.length - index;
 			break;
 		}
-		delivered++;
+		state.seen.push(key);
+		state.delivered++;
 	}
-	const parts = [`Figures for ${delivered} of ${input.places.length} place(s).`];
-	if (free > 0) parts.push(`${free} place name(s) not found or ambiguous (not charged): see "message".`);
+	const parts = [`Figures for ${state.delivered} of ${input.places.length} place(s).`];
+	if (state.free > 0)
+		parts.push(`${state.free} place name(s) not found or ambiguous (not charged): see "message".`);
 	if (skipped > 0) parts.push(`Stopped at the maximum cost per run; ${skipped} not looked up.`);
 	parts.push('Sources: CBS and others, see each item\'s "sources".');
 	return parts.join(" ");

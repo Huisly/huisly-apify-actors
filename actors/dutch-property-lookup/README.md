@@ -93,7 +93,7 @@ curl -X POST "https://api.apify.com/v2/acts/huisly~dutch-property-lookup/run-syn
 
 ## FAQ
 
-**Where does the data come from?** Huisly gathers listings from across the Dutch housing market with search and AI, and matches every home to the official Dutch registers: the BAG (addresses and buildings), WOZ values and registered energy labels. Neighbourhood figures come from public statistics such as CBS, each with its source and licence in the data. The registered energy label comes from EP-Online (RVO); credit it
+**Where does the data come from?** Huisly gathers listings from across the Dutch housing market with search and AI, and matches homes to the official Dutch registers: the BAG (addresses and buildings), WOZ values and registered energy labels, where they hold the home. Neighbourhood figures come from public statistics such as CBS, each with its source and licence in the data. The registered energy label comes from EP-Online (RVO); credit it
 as `energyLabelSource` says when you show it.
 
 **What is a WOZ value?** The value a Dutch municipality sets each year for property tax (Wet waardering onroerende

@@ -30,6 +30,16 @@ describe("property lookup", () => {
 		assert.match(message, /Found 1 of 4 properties/);
 	});
 
+	it("charges one home once, however it is spelled", async () => {
+		const platform = new MemoryPlatform();
+		const addresses = ["1015 CC 999-2", "1015cc 999 2", "amsterdam-keizersgracht-999-2-k8d3m2p9x4qz"];
+		const fake = new FakeApi({ "GET /data/v1/properties/lookup": () => fixture("property") });
+		await run(parseInput({ addresses }), fake, platform);
+		assert.equal(platform.charges[EVENT], 1);
+		assert.equal(fake.count("GET", "/data/v1/properties/lookup"), 2);
+		assert.equal((platform.items[1] as { status: string }).status, "duplicate");
+	});
+
 	it("stops before a lookup the budget cannot pay for", async () => {
 		const fake = api();
 		const platform = new MemoryPlatform({ [EVENT]: 1 });

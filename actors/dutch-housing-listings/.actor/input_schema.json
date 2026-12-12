@@ -8,7 +8,7 @@
 			"title": "Places in the Netherlands",
 			"type": "array",
 			"editor": "stringList",
-			"description": "Up to 10 Dutch places to search, by name: a municipality (gemeente) or town such as \"Amsterdam\" or \"Utrecht\", a district (wijk) such as \"Jordaan\", a neighbourhood (buurt), a postal code area such as \"1015\" or \"1015 CC\", or a street. A listing in any of them matches. When a name fits several places, the run stops and lists them as type:slug (e.g. district:jordaan-81vgf697bbr0); enter that instead.",
+			"description": "Up to 10 Dutch places to search, by name: a municipality (gemeente) or town such as \"Amsterdam\" or \"Utrecht\", a district (wijk) such as \"Jordaan\", a neighbourhood (buurt), a postal code area such as \"1015\" or \"1015 CC\", or a street. A listing in any of them matches. A name that is both a town and a municipality means the town; enter municipality:slug for the whole municipality. When a name fits several places of one kind, the run stops and lists them as type:slug (e.g. district:jordaan-81vgf697bbr0); enter that instead. Names are at most 100 characters.",
 			"prefill": ["Utrecht"],
 			"example": ["Amsterdam", "Rotterdam"],
 			"minItems": 1,

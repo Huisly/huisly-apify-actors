@@ -72,12 +72,12 @@ export async function lookupProperty(client: HuislyClient, query: string): Promi
 			item: {
 				query,
 				status: "no_data",
-				message: "Huisly holds no data it may show for this home.",
+				message: "Huisly holds no data it may show for this home. Not charged.",
 				candidates: [],
 			},
 		};
 	}
-	return { charge: true, item: toItem(query, resolved.value) };
+	return { charge: true, item: toItem(query, resolved.value), propertySlug: resolved.value.slug };
 }
 
 export async function run(input: PropertyInput, client: HuislyClient, platform: Platform): Promise<string> {

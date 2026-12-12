@@ -39,6 +39,29 @@ describe("neighbourhood figures", () => {
 		assert.equal((platform.items[0] as { status: string }).status, "not_found");
 	});
 
+	it("does not charge an answer without figures", async () => {
+		const empty = {
+			...fixture<PlaceInsights>("place-insights"),
+			metrics: [],
+			liveability: null,
+			crime: null,
+		};
+		const fake = new FakeApi({
+			"GET /data/v1/places/search": () => fixture("places-search"),
+			"GET /data/v1/places/insights": () => empty,
+		});
+		const platform = new MemoryPlatform();
+		await run(parseInput({ places: ["Amsterdam"] }), fake, platform);
+		assert.equal(platform.charges[EVENT], undefined);
+	});
+
+	it("survives a crime table without years", () => {
+		const figures = fixture<PlaceInsights>("place-insights");
+		const attribution = { publisher: "CBS", license: "CC BY 4.0", licenseUrl: "https://example.org" };
+		const item = toItem("q", { ...figures, crime: { years: [], attribution } }, false);
+		assert.equal(item.crimeYear, null);
+	});
+
 	it("puts headline figures in columns and keeps the rest in metrics", () => {
 		const figures = fixture<PlaceInsights>("place-insights");
 		const item = toItem("q", figures, true);

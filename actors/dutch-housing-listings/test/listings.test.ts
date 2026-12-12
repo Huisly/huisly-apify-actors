@@ -60,7 +60,7 @@ describe("listings run", () => {
 		assert.equal(fake.count("POST", "/data/v1/listings/search"), 2);
 		const second = fake.calls.filter((call) => call.method === "POST")[1]?.body as { cursor?: string };
 		assert.equal(second.cursor, page1.pagination.nextCursor);
-		assert.match(message, /Found 5 listings for rent in Amsterdam \(municipality\)/);
+		assert.match(message, /Found 5 listings for rent in Amsterdam \(town\)/);
 	});
 
 	it("never asks for more than maxResults", async () => {
@@ -88,6 +88,31 @@ describe("listings run", () => {
 		const platform = new MemoryPlatform({ [EVENT]: 0 });
 		await run(parseInput({ places: ["Amsterdam"] }), fake, platform);
 		assert.equal(fake.count("POST", "/data/v1/listings/search"), 0);
+	});
+
+	it("charges a listing once even when pages repeat it, and stops on a stuck cursor", async () => {
+		const stuck = { data: page1.data, pagination: { nextCursor: "same", limit: 50 } };
+		const fake = api([stuck, stuck, stuck]);
+		const platform = new MemoryPlatform();
+		await run(parseInput({ places: ["Amsterdam"] }), fake, platform);
+		assert.equal(platform.charges[EVENT], 3);
+		assert.equal(fake.count("POST", "/data/v1/listings/search"), 2);
+	});
+
+	it("never charges more listings than asked, even if a page holds more", async () => {
+		const platform = new MemoryPlatform();
+		await run(parseInput({ places: ["Amsterdam"], maxResults: 1 }), api(), platform);
+		assert.equal(platform.charges[EVENT], 1);
+		assert.equal(platform.items.length, 1);
+	});
+
+	it("resumes after a migration without charging a page again", async () => {
+		const platform = new MemoryPlatform();
+		const input = parseInput({ places: ["Amsterdam"] });
+		await run(input, api([page1, page2]), platform);
+		const again = await run(input, api([page2]), platform);
+		assert.equal(platform.charges[EVENT], 5);
+		assert.match(again, /Found 5 listings/);
 	});
 
 	it("charges nothing for an empty result", async () => {

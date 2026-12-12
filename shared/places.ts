@@ -45,13 +45,14 @@ export function normalizeName(text: string): string {
 
 /**
  * The one place `text` names, among `allowed` kinds. When an exact name fits places of several
- * kinds, the earliest kind in `allowed` wins (so "Utrecht" is the municipality, not the province's
- * town of the same name); several places of that same kind are ambiguous.
+ * kinds, the earliest kind in `allowed` wins, or with `strict` the name is ambiguous; several
+ * places of the same kind are always ambiguous.
  */
 export async function resolvePlace(
 	client: HuislyClient,
 	text: string,
 	allowed: readonly PlaceType[],
+	options: { strict?: boolean } = {},
 ): Promise<PlaceChoice> {
 	const input = text.trim();
 	const selector = SELECTOR.exec(input);
@@ -69,6 +70,12 @@ export async function resolvePlace(
 	const usable = data.filter((place) => allowed.includes(place.type));
 	const wanted = normalizeName(input);
 	const exact = usable.filter((place) => normalizeName(place.displayName) === wanted);
+	if (options.strict && new Set(exact.map((place) => place.type)).size > 1) {
+		const choices = exact.map((place) => `${describePlace(place)} = ${place.type}:${place.slug}`);
+		throw new PlaceNotFoundError(
+			`"${input}" names places of different kinds: ${choices.join("; ")}. Enter the type:slug of the one you mean, or set the kind of place.`,
+		);
+	}
 	for (const type of allowed) {
 		const ofType = exact.filter((place) => place.type === type);
 		const [only] = ofType;

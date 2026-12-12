@@ -34,7 +34,7 @@ describe("client", () => {
 		assert.equal(requests[0]?.url, "https://api.huisly.nl/data/v1/places/search?q=Den+Haag");
 		const headers = requests[0]?.init.headers as Record<string, string>;
 		assert.equal(headers["X-API-Key"], TEST_KEY);
-		assert.equal(requests[0]?.init.redirect, "error");
+		assert.equal(requests[0]?.init.redirect, "manual");
 	});
 
 	it("posts JSON bodies", async () => {
@@ -119,6 +119,46 @@ describe("client", () => {
 			assert.ok(!error.message.includes("html"));
 			return true;
 		});
+	});
+
+	it("never follows a redirect or retries it", async () => {
+		const redirect = new Response(null, { status: 302, headers: { location: "https://evil.example" } });
+		const { doFetch, requests } = fakeFetch([redirect]);
+		const client = createClient({ apiKey: TEST_KEY, fetch: doFetch, wait: async () => {} });
+		await assert.rejects(
+			client.get("/x"),
+			(error: unknown) => error instanceof HuislyApiError && error.code === "unexpected_redirect",
+		);
+		assert.equal(requests.length, 1);
+	});
+
+	it("retries when the body cannot be read", async () => {
+		const body = new ReadableStream({ start: (controller) => controller.error(new Error("reset")) });
+		const { doFetch, requests } = fakeFetch([new Response(body, { status: 200 }), json(200, { ok: true })]);
+		const client = createClient({ apiKey: TEST_KEY, fetch: doFetch, wait: async () => {} });
+		assert.deepEqual(await client.get("/x"), { ok: true });
+		assert.equal(requests.length, 2);
+	});
+
+	it("redacts a key that the API echoes, in errors and in data", async () => {
+		const { doFetch } = fakeFetch([
+			json(400, {
+				error: { code: "validation_failed", message: `bad key ${TEST_KEY}`, details: { key: TEST_KEY } },
+			}),
+			json(200, { data: [{ displayName: TEST_KEY }] }),
+			json(400, { error: { code: `x${TEST_KEY}`, message: "m" } }),
+		]);
+		const client = createClient({ apiKey: TEST_KEY, fetch: doFetch, wait: async () => {} });
+		await assert.rejects(client.get("/x"), (error: unknown) => {
+			assert.ok(error instanceof HuislyApiError);
+			assert.ok(!JSON.stringify([error.message, error.details]).includes(TEST_KEY));
+			return true;
+		});
+		assert.ok(!JSON.stringify(await client.get("/x")).includes(TEST_KEY));
+		await assert.rejects(
+			client.get("/x"),
+			(error: unknown) => error instanceof HuislyApiError && error.code === "unexpected_response",
+		);
 	});
 
 	it("refuses an empty key", () => {

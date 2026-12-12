@@ -23,8 +23,8 @@ your AI assistant answer "how does the Jordaan compare with the rest of Amsterda
 ## How to use it
 
 1. Enter places by name, one per line (up to 50): `Utrecht`, `Jordaan`, `Langestraat e.o.`.
-2. Optionally pick the **kind of place**. Without it, a name matches a municipality first, then a district, then a
-   neighbourhood.
+2. Optionally pick the **kind of place**. Without it, a name that fits places of different kinds (a district and a
+   neighbourhood both called "Centrum") is listed with its options instead of guessed.
 3. Run, then download the results (the **All figures** view has one row per figure) or read them through the API.
 
 Many districts share a name ("Centrum"). Then the item has `status: "not_found"` and its `message` lists each

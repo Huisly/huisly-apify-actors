@@ -10,7 +10,7 @@
 			},
 			"status": {
 				"type": "string",
-				"description": "found: result delivered (charged). ambiguous: several homes match, see candidates (not charged). not_found: no home or no result for this input (not charged). no_data: Huisly holds no data it may show (not charged)."
+				"description": "found: result delivered (charged). ambiguous: several homes match, see candidates (not charged). not_found: no home or no result for this input (not charged). no_data: Huisly holds no data it may show (not charged). duplicate: the same home as an earlier input (not charged)."
 			},
 			"message": {
 				"type": ["string", "null"],
@@ -158,7 +158,8 @@
 					"constructionYear",
 					"livingAreaM2",
 					"bagVerblijfsobjectId",
-					"huislyUrl"
+					"huislyUrl",
+					"message"
 				]
 			},
 			"display": {
@@ -203,6 +204,10 @@
 					"huislyUrl": {
 						"label": "Huisly page",
 						"format": "link"
+					},
+					"message": {
+						"label": "Message",
+						"format": "text"
 					}
 				}
 			}
@@ -270,11 +275,11 @@
 				}
 			}
 		},
-		"problems": {
-			"title": "Not found or ambiguous",
-			"description": "Inputs without a result, with what to change. Not charged.",
+		"status": {
+			"title": "Input and status",
+			"description": "Every input with its status; for an input without a result, what to change and the candidate homes. Only found rows are charged.",
 			"transformation": {
-				"fields": ["query", "status", "message", "candidates"]
+				"fields": ["query", "status", "message", "candidates", "address"]
 			},
 			"display": {
 				"component": "table",
@@ -294,6 +299,10 @@
 					"candidates": {
 						"label": "Candidates",
 						"format": "array"
+					},
+					"address": {
+						"label": "Address",
+						"format": "text"
 					}
 				}
 			}

@@ -1,4 +1,4 @@
 import { runActor } from "../../../shared/runtime.ts";
-import { parseInput, run } from "./property.ts";
+import { EVENT, parseInput, run } from "./property.ts";
 
-await runActor(parseInput, run);
+await runActor(EVENT, parseInput, run);

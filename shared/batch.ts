@@ -1,20 +1,23 @@
 /**
  * The loop the address Actors share: one lookup per input line, one dataset item per line. Only a
- * delivered result is charged; an unknown or ambiguous address, or a home without data, is pushed
- * free of charge with a message saying what to change. The loop stops before a lookup that the
- * run's maximum cost would not cover.
+ * delivered result is charged; an unknown or ambiguous address, a home without data, or a home an
+ * earlier line already delivered is pushed free of charge with a message saying why. The loop
+ * stops before a lookup that the run's maximum cost would not cover, and it resumes where it was
+ * after a migration, without charging a line twice.
  */
-import type { Candidate, Resolved } from "./address.ts";
+import { type Candidate, parseStructuredAddress, type Resolved, words } from "./address.ts";
 import type { Platform } from "./platform.ts";
 
 export interface Unresolved {
 	query: string;
-	status: "ambiguous" | "not_found" | "no_data";
+	status: "ambiguous" | "not_found" | "no_data" | "duplicate";
 	message: string;
 	candidates: Candidate[];
 }
 
-export type Outcome<T> = { charge: true; item: T } | { charge: false; item: Unresolved };
+export type Outcome<T> =
+	| { charge: true; item: T; propertySlug: string | null }
+	| { charge: false; item: Unresolved };
 
 export function unresolved(
 	query: string,
@@ -25,11 +28,25 @@ export function unresolved(
 			query,
 			status: "ambiguous",
 			message:
-				"Several homes have this address. Add the house letter or addition (for example 1015 CC 999-2), or use one of the candidates' propertySlug.",
+				"More than one home matches. Enter the postcode and house number with its letter or addition (for example 1015 CC 999-2), or one of the candidates' propertySlug. Not charged.",
 			candidates: resolved.candidates,
 		};
 	}
-	return { query, status: "not_found", message: resolved.reason, candidates: [] };
+	return { query, status: "not_found", message: `${resolved.reason} Not charged.`, candidates: [] };
+}
+
+/** Two spellings of one address share a key: "1015 CC 999-2" and "1015cc 999 2". */
+export function queryKey(query: string): string {
+	const address = parseStructuredAddress(query);
+	if (address) {
+		return [
+			address.postalCode,
+			address.houseNumber,
+			address.houseLetter ?? "",
+			address.houseNumberAddition ?? "",
+		].join("|");
+	}
+	return words(query).join(" ");
 }
 
 export interface BatchSummary {
@@ -38,32 +55,55 @@ export interface BatchSummary {
 	skipped: number;
 }
 
+interface BatchState {
+	next: number;
+	delivered: number;
+	free: number;
+	slugs: string[];
+}
+
 export async function lookupEach<T extends object>(
 	queries: readonly string[],
 	event: string,
 	platform: Platform,
 	lookup: (query: string) => Promise<Outcome<T>>,
 ): Promise<BatchSummary> {
-	const summary: BatchSummary = { delivered: 0, free: 0, skipped: 0 };
-	for (const [index, query] of queries.entries()) {
+	const unique = [...new Map(queries.map((query) => [queryKey(query), query])).values()];
+	const state = await platform.state<BatchState>("progress", { next: 0, delivered: 0, free: 0, slugs: [] });
+	let skipped = 0;
+	while (state.next < unique.length) {
+		const index = state.next;
+		const query = unique[index] ?? "";
 		if (platform.remaining(event) < 1) {
-			summary.skipped = queries.length - index;
-			platform.warning(`Reached the maximum cost per run; ${summary.skipped} address(es) not looked up.`);
+			skipped = unique.length - index;
+			platform.warning(`Reached the maximum cost per run; ${skipped} input(s) not looked up.`);
 			break;
 		}
-		await platform.status(`Looking up ${index + 1} of ${queries.length}…`);
+		await platform.status(`Looking up ${index + 1} of ${unique.length}…`);
 		const outcome = await lookup(query);
-		if (outcome.charge) {
-			const pushed = await platform.push([outcome.item], event);
-			if (pushed === 0) {
-				summary.skipped = queries.length - index;
+		if (outcome.charge && outcome.propertySlug !== null && state.slugs.includes(outcome.propertySlug)) {
+			await platform.push([
+				{
+					query,
+					status: "duplicate",
+					message: "The same home as an earlier input. Not charged.",
+					candidates: [],
+				},
+			]);
+			state.free++;
+		} else if (outcome.charge) {
+			const charged = await platform.charge([outcome.item], event, `${event}:${index}`);
+			if (charged === 0) {
+				skipped = unique.length - index;
 				break;
 			}
-			summary.delivered++;
+			if (outcome.propertySlug !== null) state.slugs.push(outcome.propertySlug);
+			state.delivered++;
 		} else {
 			await platform.push([outcome.item]);
-			summary.free++;
+			state.free++;
 		}
+		state.next = index + 1;
 	}
-	return summary;
+	return { delivered: state.delivered, free: state.free, skipped };
 }

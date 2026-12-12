@@ -105,6 +105,11 @@ describe("address search", () => {
 			["Damstraat"],
 		);
 		assert.deepEqual(exactHomes("Dam 10", homes), []);
+		assert.deepEqual(exactHomes("Dam 1-9, Amsterdam", homes), []);
+		assert.deepEqual(exactHomes("Dam 1, Rotterdam", homes), []);
+		assert.deepEqual(exactHomes("Dam 1, 9999 ZZ Amsterdam", homes), []);
+		assert.deepEqual(exactHomes("Royal Dam 1", homes), []);
+		assert.equal(exactHomes("Dam 1, 1012 JS Amsterdam", homes).length, 1);
 	});
 
 	it("resolves a typed address to one slug through the free search", async () => {
@@ -179,6 +184,14 @@ describe("places", () => {
 		const place = await resolvePlace(api, "amsterdam", order);
 		assert.equal(place.type, "municipality");
 		assert.equal(place.slug, "amsterdam-gsxxzjaz98rj");
+	});
+
+	it("in strict mode, lists same-name places of different kinds", async () => {
+		const api = new FakeApi({ "GET /data/v1/places/search": () => fixture("places-search") });
+		await assert.rejects(
+			resolvePlace(api, "Amsterdam", order, { strict: true }),
+			/different kinds.*municipality:amsterdam/,
+		);
 	});
 
 	it("lists same-name places as type:slug", async () => {

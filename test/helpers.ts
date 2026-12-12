@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { HuislyApiError, type HuislyClient, type Query } from "../shared/client.ts";
 
 const ROOT = new URL("..", import.meta.url);
-export const TEST_KEY = "test-key-not-a-real-key";
+export const TEST_KEY = "test-key-not-a-real-key-0123456789";
 
 export function fixture<T = unknown>(name: string): T {
 	return JSON.parse(readFileSync(new URL(`test/fixtures/${name}.json`, ROOT), "utf8")) as T;

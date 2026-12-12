@@ -21,11 +21,12 @@ describe("listings input", () => {
 	it("applies defaults", () => {
 		const input = parseInput({ places: ["Amsterdam"] });
 		assert.equal(input.listingType, "for-rent");
-		assert.equal(input.maxResults, 100);
+		assert.equal(input.maxResults, 5);
 		assert.equal(input.excludeUnderOffer, false);
 	});
 
 	it("rejects bad input with a clear message", () => {
+		assert.throws(() => parseInput({ places: ["A\nB"] }), /control/);
 		assert.throws(() => parseInput({}), /"places"/);
 		assert.throws(() => parseInput({ places: ["A"], minPrice: 3000, maxPrice: 1000 }), /higher than/);
 		assert.throws(() => parseInput({ places: ["A"], listingType: "lease" }), /for-rent, for-sale/);
@@ -37,6 +38,7 @@ describe("listings input", () => {
 			places: ["x"],
 			listingType: "for-sale",
 			minPrice: 300000,
+			applicationFee: "no",
 			propertyTypes: ["house"],
 		});
 		const search = buildSearch(input, [
@@ -45,7 +47,7 @@ describe("listings input", () => {
 		assert.deepEqual(search, {
 			listingType: "for-sale",
 			places: [{ type: "municipality", slug: "amsterdam-gsxxzjaz98rj" }],
-			filters: { propertyTypes: ["house"], minPriceCents: "30000000" },
+			filters: { hasApplicationFee: false, propertyTypes: ["house"], minPriceCents: "30000000" },
 		});
 	});
 });
@@ -121,7 +123,7 @@ describe("listings run", () => {
 		const message = await run(parseInput({ places: ["Amsterdam"] }), fake, platform);
 		assert.equal(platform.items.length, 0);
 		assert.equal(platform.charges[EVENT], undefined);
-		assert.match(message, /Nothing was charged/);
+		assert.match(message, /No listing fee/);
 	});
 });
 

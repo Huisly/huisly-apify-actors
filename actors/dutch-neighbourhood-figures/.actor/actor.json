@@ -2,7 +2,7 @@
 	"actorSpecification": 1,
 	"name": "dutch-neighbourhood-figures",
 	"title": "Dutch Neighbourhood Figures (CBS Statistics)",
-	"description": "Official statistics for any Dutch municipality, district (wijk) or neighbourhood (buurt): population, homes, average WOZ, income, ownership, energy labels, liveability and crime, compared with the Netherlands. Powered by Huisly.",
+	"description": "Compare Dutch neighbourhoods (buurten), districts (wijken) and municipalities using CBS statistics. Get population, WOZ values, income, liveability and crime. Set includeAllFigures for periods and comparisons. Powered by Huisly.",
 	"version": "1.0",
 	"buildTag": "latest",
 	"dockerfile": "../Dockerfile",

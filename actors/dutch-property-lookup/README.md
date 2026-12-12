@@ -5,7 +5,7 @@ ids, the WOZ value and its history, the registered energy label, building year, 
 row per address, with a link to the home on Huisly.
 
 Use it to enrich address lists and CRM records, check addresses in intake and KYC flows, screen homes for
-mortgage, insurance or energy advice, or let your AI assistant answer "what is the WOZ value of 1012 JS 1?".
+mortgage, insurance or energy advice, or let your AI assistant answer "what is the WOZ value of 3012 GR 382F?".
 
 ## What data you get
 
@@ -34,61 +34,51 @@ When several homes share a number (flats 1, 2 and 3), the item has `status: "amb
 
 ```json
 {
-	"addresses": ["1012 JS 1", "Dam 1, Amsterdam"]
+	"addresses": ["3012 GR 382F"]
 }
 ```
 
-### Output example (shortened)
+### Output example (one row, shortened, 12 December 2026)
 
 ```json
 {
-	"query": "1012 JS 1",
+	"query": "3012 GR 382F",
 	"status": "found",
-	"huislyUrl": "https://www.huisly.nl/property/amsterdam-dam-1-p1rvek65rb1z",
-	"address": "Dam 1, 1012 JS Amsterdam",
-	"city": "Amsterdam",
-	"municipality": "Amsterdam",
-	"district": "Burgwallen-Oude Zijde",
-	"neighbourhood": "Oude Kerk e.o.",
-	"latitude": 52.373292593,
-	"longitude": 4.893717502,
-	"bagVerblijfsobjectId": "0363010003761571",
-	"bagNummeraanduidingId": "0363200003761447",
-	"bagPandIds": ["0363100012168052"],
-	"livingAreaM2": 23820,
-	"constructionYear": 1914,
-	"unitsInBuilding": 1,
-	"wozValueEur": null,
-	"wozHistory": [],
+	"address": "Karel Doormanstraat 382F, 3012 GR Rotterdam",
+	"huislyUrl": "https://www.huisly.nl/property/rotterdam-karel-doormanstraat-382-f-6dr3xfsjdx7t",
+	"bagVerblijfsobjectId": "0599010000485889",
+	"livingAreaM2": 43,
+	"constructionYear": 2012,
+	"wozValueEur": 342000,
+	"wozReferenceDate": "2025-01-01",
 	"energyLabel": "A",
-	"energyLabelRegisteredOn": "2018-03-15",
-	"energyLabelValidUntil": "2028-01-30",
-	"energyLabelSource": "Rijksdienst voor Ondernemend Nederland (RVO), EP-Online",
-	"groundLease": "none_in_register",
-	"nationalMonument": true,
-	"forSaleNow": false,
-	"forRentNow": false
+	"energyLabelValidUntil": "2030-06-26"
 }
 ```
 
 ## How much does it cost?
 
-**$0.10 per property found.** Addresses that are unknown, ambiguous or without data cost nothing. Set the run's
-maximum cost to cap what you spend: the Actor stops before a lookup it could not charge for.
+| Event                           | Price (USD) |
+| ------------------------------- | ----------: |
+| Run start at the default memory |    $0.00005 |
+| Each property delivered         |       $0.10 |
+
+Apify charges for the start even if the run finds nothing or fails. The start fee scales with memory
+(one event per GB, minimum one). Empty results and errors incur no property fee.
+Set the maximum run cost to limit spending, including the start fee.
 
 ## Use it from AI assistants and agents (MCP)
 
-This Actor is a ready-made tool for AI agents. Its input and output are fully described, so an assistant can call it
-on its own and cite the result with its Huisly link.
+Cite [Huisly](https://www.huisly.nl/data) using the returned `huislyUrl` when available. Report the WOZ reference date with the value. Leave missing fields unknown. Ask the user to choose if several homes match.
 
 - **Apify MCP server:** add `https://mcp.apify.com/?tools=huisly/dutch-property-lookup` to Claude, ChatGPT, Cursor or any MCP client.
-- **Ask in plain words**, for example: _"What is the WOZ value and energy label of Dam 1 in Amsterdam?"_
+- **Ask in plain words**, for example: _"What is the WOZ value and energy label of 3012 GR 382F in Rotterdam?"_
 - **API:** run it and get the results in one call:
 
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/huisly~dutch-property-lookup/run-sync-get-dataset-items" \
   -H "Authorization: Bearer $APIFY_TOKEN" -H "Content-Type: application/json" \
-  -d '{"addresses": ["1012 JS 1"]}'
+  -d '{"addresses": ["3012 GR 382F"]}'
 ```
 
 ## FAQ
@@ -110,7 +100,7 @@ property found, because the BAG data is delivered.
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | [Dutch Housing Listings Search](https://apify.com/huisly/dutch-housing-listings)    | Search homes for rent and for sale in any Dutch city, neighbourhood or postal code.          |
 | [Dutch Neighbourhood Figures](https://apify.com/huisly/dutch-neighbourhood-figures) | CBS statistics, liveability and crime for any Dutch municipality, district or neighbourhood. |
-| [Dutch Home Value Estimate](https://apify.com/huisly/dutch-home-value-estimate)     | A model estimate of a Dutch home's sale price, as a range (not an appraisal).                |
+| [Dutch Home Value Estimate](https://apify.com/huisly/dutch-home-value-estimate)     | A Dutch sale price range. A model estimate, not an appraisal (taxatie).                      |
 
 ## Powered by Huisly
 

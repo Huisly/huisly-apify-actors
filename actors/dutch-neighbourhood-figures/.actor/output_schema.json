@@ -6,7 +6,7 @@
 		"results": {
 			"type": "string",
 			"title": "Results",
-			"description": "One item per municipality, district or neighbourhood: official statistics with comparisons.",
+			"description": "One item per municipality, district or neighbourhood: official statistics with comparisons. Cite the returned huislyUrl when present. Set `includeAllFigures` to `true` for comparisons. Quote the unit and period of each metric and credit the publishers in `sources`.",
 			"template": "{{links.apiDefaultDatasetUrl}}/items"
 		}
 	}

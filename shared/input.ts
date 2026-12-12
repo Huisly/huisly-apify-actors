@@ -33,6 +33,7 @@ export function stringList(
 		...new Set(
 			list.map((item) => {
 				if (typeof item !== "string") throw new InputError(`Every item in "${field}" must be text.`);
+				if (/\p{Cc}/u.test(item)) throw new InputError(`Remove control characters from "${field}".`);
 				return item.trim();
 			}),
 		),

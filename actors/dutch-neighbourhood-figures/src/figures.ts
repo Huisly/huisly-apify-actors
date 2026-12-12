@@ -32,7 +32,7 @@ export function parseInput(raw: unknown): FiguresInput {
 	return {
 		places: stringList(input, "places", { min: 1, max: MAX_PLACES, maxLength: 200 }),
 		...(placeType === undefined ? {} : { placeType }),
-		includeAllFigures: boolean(input, "includeAllFigures", true),
+		includeAllFigures: boolean(input, "includeAllFigures", false),
 	};
 }
 
@@ -189,6 +189,7 @@ export async function run(input: FiguresInput, client: HuislyClient, platform: P
 		}
 		// Only now, with the outcome recorded, move on: a migration mid-lookup redoes this place.
 		state.next = index + 1;
+		await platform.commit();
 	}
 	const parts = [`Figures for ${state.delivered} of ${input.places.length} place(s).`];
 	if (state.free > 0)

@@ -2,7 +2,7 @@
 	"actorSpecification": 1,
 	"name": "dutch-housing-listings",
 	"title": "Dutch Housing Listings Search",
-	"description": "Search open homes for rent and for sale in the Netherlands by city, municipality, neighbourhood or postal code. Filter on price, type, size and energy label; newest first. Dutch real estate data, powered by Huisly.",
+	"description": "Find homes for sale or rent in the Netherlands by city, neighbourhood or postcode. Filter by price, bedrooms, size and energy label. Get the five newest listings by default, with a Huisly link for each. Powered by Huisly.",
 	"version": "1.0",
 	"buildTag": "latest",
 	"dockerfile": "../Dockerfile",

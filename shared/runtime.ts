@@ -4,64 +4,96 @@
  * failed status. Kept out of the tests, which drive each Actor's `run` function with a
  * MemoryPlatform instead.
  */
-import { Actor, log } from "apify";
+
+import { Actor, ActorInputError, log } from "apify";
 import { createClient, type HuislyClient, redact, redactValue } from "./client.ts";
+import { type Delivery, finishDelivery } from "./delivery.ts";
 import { userMessage } from "./errors.ts";
 import { InputError, type Platform } from "./platform.ts";
 
 /** Synthetic Apify event that would charge every dataset row, including the free ones. */
 const ITEM_EVENT = "apify-default-dataset-item";
 
-interface Pending {
-	event: string;
-	chargeKey: string;
-	items: Record<string, unknown>[];
+interface Checkpoint {
+	progress: object;
+	paid: number;
+	pending?: Delivery;
 }
 
-const PENDING = "PENDING_DELIVERY";
+const CHECKPOINT = "DELIVERY_CHECKPOINT";
 
-/**
- * Charge and push as one step that survives a migration: the charge's items are saved before the
- * charge, and a run that resumes delivers a saved charge first (the charge key makes the repeat
- * free). Delivered keys are remembered, so work redone after a resume is neither charged nor
- * pushed again.
- */
 async function apifyPlatform(apiKey: string): Promise<Platform> {
-	const delivered = await Actor.useState<Record<string, number>>("DELIVERED_CHARGES", {});
-	const deliver = async ({ event, chargeKey, items }: Pending): Promise<number> => {
-		await Actor.setValue(PENDING, { event, chargeKey, items });
-		const result = await Actor.charge({ eventName: event, count: items.length, idempotencyKey: chargeKey });
-		const charged = Actor.getChargingManager().getPricingInfo().isPayPerEvent
-			? result.chargedCount
-			: items.length;
-		if (charged > 0) await Actor.pushData(items.slice(0, charged));
-		delivered[chargeKey] = charged;
-		await Actor.setValue(PENDING, null);
-		return charged;
-	};
-	const pending = (await Actor.getValue(PENDING)) as Pending | null;
-	if (pending && delivered[pending.chargeKey] === undefined) await deliver(pending);
-
 	const charging = Actor.getChargingManager();
 	// The SDK reads a maximum cost of 0 as "no limit"; the platform means "nothing".
 	const limit = process.env["ACTOR_MAX_TOTAL_CHARGE_USD"]?.trim();
 	const zeroLimit = Actor.isAtHome() && limit !== undefined && limit !== "" && Number(limit) === 0;
-	const clean = (items: readonly object[]) => redactValue([...items], apiKey) as Record<string, unknown>[];
+	const clean = (items: readonly object[]) => redactValue([...items], apiKey);
+	let stopped = zeroLimit;
+	const saved = await Actor.getValue<Checkpoint>(CHECKPOINT);
+	// A hard stop can leave the SDK's periodically saved counts behind our checkpoint.
+	let paid = saved?.paid ?? 0;
+	const count = (event: string) => Math.max(paid, charging.getChargedEventCount(event));
 	const remaining = (event: string) =>
-		zeroLimit ? 0 : charging.calculateMaxEventChargeCountWithinLimit(event);
+		stopped
+			? 0
+			: Math.max(
+					0,
+					charging.calculateMaxEventChargeCountWithinLimit(event) -
+						Math.max(0, paid - charging.getChargedEventCount(event)),
+				);
+	const sink = {
+		remaining,
+		count,
+		push: async (items: object[]) => {
+			await Actor.pushData(items as Record<string, unknown>[]);
+		},
+		async charge(eventName: string, count: number, idempotencyKey: string) {
+			const result = await Actor.charge({ eventName, count, idempotencyKey });
+			return charging.getPricingInfo().isPayPerEvent ? result.chargedCount : count;
+		},
+	};
+	let progress = saved?.progress ?? {};
+	let rows = (await (await Actor.openDataset()).getInfo()).itemCount;
+	if (saved?.pending) {
+		if (await finishDelivery(saved.pending, rows, sink)) {
+			if (saved.pending.billing) paid = saved.pending.billing.previous + saved.pending.items.length;
+			rows = saved.pending.offset + saved.pending.items.length;
+			await Actor.setValue(CHECKPOINT, { progress, paid });
+		} else stopped = true;
+	}
+	let pending: Delivery | undefined;
 	return {
 		async charge(items, event, chargeKey) {
-			const done = delivered[chargeKey];
-			if (done !== undefined) return done;
 			const allowed = Math.min(items.length, remaining(event));
-			if (allowed <= 0) return 0;
-			return deliver({ event, chargeKey, items: clean(items.slice(0, allowed)) });
+			if (allowed > 0)
+				pending = {
+					items: clean(items.slice(0, allowed)),
+					offset: rows,
+					billing: { event, chargeKey, previous: sink.count(event) },
+				};
+			return allowed;
 		},
 		async push(items) {
-			if (items.length > 0) await Actor.pushData(clean(items));
+			pending = { items: clean(items), offset: rows };
+		},
+		async commit() {
+			await Actor.setValue(CHECKPOINT, redactValue({ progress, paid, pending }, apiKey));
+			if (pending) {
+				if (!(await finishDelivery(pending, rows, sink))) {
+					stopped = true;
+					return;
+				}
+				if (pending.billing) paid = pending.billing.previous + pending.items.length;
+				rows += pending.items.length;
+				pending = undefined;
+				await Actor.setValue(CHECKPOINT, redactValue({ progress, paid }, apiKey));
+			}
 		},
 		remaining,
-		state: (name, initial) => Actor.useState(name, initial as Record<string, unknown>) as never,
+		async state<T extends object>(_name: string, initial: T) {
+			if (!saved) progress = initial;
+			return progress as T;
+		},
 		info: (message) => log.info(redact(message, apiKey)),
 		warning: (message) => log.warning(redact(message, apiKey)),
 		async status(message) {
@@ -76,7 +108,13 @@ function checkPricing(event: string): void {
 	const pricing = Actor.getChargingManager().getPricingInfo();
 	const price = pricing.perEventPrices[event] ?? 0;
 	const itemPrice = pricing.perEventPrices[ITEM_EVENT] ?? 0;
-	if (!pricing.isPayPerEvent || price <= 0 || itemPrice > 0) {
+	if (
+		!pricing.isPayPerEvent ||
+		price !==
+			({ listing: 0.001, property: 0.1, area: 0.1, estimate: 0.15 } as Record<string, number>)[event] ||
+		pricing.perEventPrices["apify-actor-start"] !== 0.00005 ||
+		itemPrice > 0
+	) {
 		log.error(
 			`Pricing check failed: payPerEvent=${pricing.isPayPerEvent}, ${event}=${price}, ${ITEM_EVENT}=${itemPrice}`,
 		);
@@ -106,7 +144,12 @@ export async function runActor<I>(
 	await Actor.init();
 	const apiKey = process.env["HUISLY_API_KEY"]?.trim() ?? "";
 	try {
-		const input = parse((await Actor.getInput()) ?? {});
+		const input = parse(
+			await Actor.getInput().catch((error: unknown) => {
+				if (error instanceof ActorInputError && error.code === "NOT_FOUND") return {};
+				throw error;
+			}),
+		);
 		if (!apiKey) throw new Error("HUISLY_API_KEY is not set.");
 		checkPricing(event);
 		const message = await run(input, clientFor(apiKey), await apifyPlatform(apiKey));

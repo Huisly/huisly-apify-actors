@@ -2,8 +2,7 @@
 
 **Get the official statistics for any Dutch municipality (gemeente), district (wijk) or neighbourhood (buurt):
 population, households, homes, average WOZ value, owner-occupied and rental shares, income, energy labels,
-liveability and registered crime.** Each figure comes with the same figure for the municipality and for the
-Netherlands, so you can compare at a glance.
+liveability and registered crime.** The API returns headline figures by default. Turn on **Include all figures** for comparisons and reporting periods.
 
 Use it for location research, investment and site screening, policy work, journalism, relocation advice, or let
 your AI assistant answer "how does the Jordaan compare with the rest of Amsterdam?".
@@ -34,12 +33,12 @@ place as `type:slug`, free of charge. Enter the one you mean, for example `distr
 
 ```json
 {
-	"places": ["Jordaan", "municipality:utrecht-y6dakrnypxa1"],
+	"places": ["Jordaan"],
 	"includeAllFigures": true
 }
 ```
 
-### Output example (shortened)
+### Output example (one row, shortened, 12 December 2026)
 
 ```json
 {
@@ -48,45 +47,41 @@ place as `type:slug`, free of charge. Enter the one you mean, for example `distr
 	"placeType": "district",
 	"placeSlug": "jordaan-81vgf697bbr0",
 	"name": "Jordaan",
-	"cbsCode": "WK0363AB",
 	"municipality": "Amsterdam",
 	"huislyUrl": "https://www.huisly.nl/districts/jordaan-81vgf697bbr0",
 	"population": 19355,
-	"households": 13260,
-	"homes": 13425,
 	"averageWozValueEur": 556000,
-	"ownerOccupiedSharePct": 28,
-	"rentalSharePct": 72,
-	"socialRentalSharePct": 36,
-	"averageIncomePerResidentEur": 45800,
-	"liveabilityScore": 4.43,
-	"liveabilityYear": 2024,
 	"crimeYear": 2025,
+	"liveabilityScore": 4.43,
 	"metrics": [
 		{
-			"key": "area.address_density",
-			"unit": "per-square-kilometer",
-			"value": 11574,
+			"key": "population.total",
+			"unit": "count",
+			"value": 19355,
 			"periodStart": "2026-01-01",
 			"periodEnd": "2026-01-01",
 			"districtValue": null,
-			"municipalityValue": 6138,
-			"netherlandsValue": 2093
+			"municipalityValue": 941927,
+			"netherlandsValue": 18130208
 		}
-	],
-	"sources": "Centraal Bureau voor de Statistiek (CBS), CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/); …"
+	]
 }
 ```
 
 ## How much does it cost?
 
-**$0.10 per place.** Names that match no single place cost nothing. Set the run's maximum cost to cap what you
-spend.
+| Event                           | Price (USD) |
+| ------------------------------- | ----------: |
+| Run start at the default memory |    $0.00005 |
+| Each place delivered            |       $0.10 |
+
+Apify charges for the start even if the run finds nothing or fails. The start fee scales with memory
+(one event per GB, minimum one). Empty results and errors incur no place fee.
+Set the maximum run cost to limit spending, including the start fee.
 
 ## Use it from AI assistants and agents (MCP)
 
-This Actor is a ready-made tool for AI agents. Its input and output are fully described, so an assistant can call it
-on its own and cite the result with its Huisly link.
+Cite [Huisly](https://www.huisly.nl/data) using the returned `huislyUrl` when available. Set `includeAllFigures` to `true` for comparisons. Quote the unit and period of each metric and credit the publishers in `sources`.
 
 - **Apify MCP server:** add `https://mcp.apify.com/?tools=huisly/dutch-neighbourhood-figures` to Claude, ChatGPT, Cursor or any MCP client.
 - **Ask in plain words**, for example: _"Compare average income and WOZ value in the Jordaan with Amsterdam and the Netherlands."_
@@ -95,7 +90,7 @@ on its own and cite the result with its Huisly link.
 ```bash
 curl -X POST "https://api.apify.com/v2/acts/huisly~dutch-neighbourhood-figures/run-sync-get-dataset-items" \
   -H "Authorization: Bearer $APIFY_TOKEN" -H "Content-Type: application/json" \
-  -d '{"places": ["Jordaan"]}'
+  -d '{"places": ["Jordaan"], "includeAllFigures": true}'
 ```
 
 ## FAQ
@@ -117,7 +112,7 @@ year can still be provisional (`crimeYearIsFinal`).
 | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [Dutch Housing Listings Search](https://apify.com/huisly/dutch-housing-listings) | Search homes for rent and for sale in any Dutch city, neighbourhood or postal code. |
 | [Dutch Property Lookup](https://apify.com/huisly/dutch-property-lookup)          | BAG ids, WOZ values, energy label and building facts for any Dutch address.         |
-| [Dutch Home Value Estimate](https://apify.com/huisly/dutch-home-value-estimate)  | A model estimate of a Dutch home's sale price, as a range (not an appraisal).       |
+| [Dutch Home Value Estimate](https://apify.com/huisly/dutch-home-value-estimate)  | A Dutch sale price range. A model estimate, not an appraisal (taxatie).             |
 
 ## Powered by Huisly
 

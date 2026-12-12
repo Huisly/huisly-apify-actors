@@ -2,7 +2,7 @@
 	"actorSpecification": 1,
 	"name": "dutch-property-lookup",
 	"title": "Dutch Property Lookup (BAG, WOZ, Energy Label)",
-	"description": "Look up a Dutch address by postcode and house number: BAG ids, WOZ value history, registered energy label, building year and floor area. Netherlands property data, powered by Huisly.",
+	"description": "Look up a Dutch property by postcode and house number. Get BAG identifiers, WOZ value history, the registered energy label, construction year and floor area where available. Powered by Huisly.",
 	"version": "1.0",
 	"buildTag": "latest",
 	"dockerfile": "../Dockerfile",

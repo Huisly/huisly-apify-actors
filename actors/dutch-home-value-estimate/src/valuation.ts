@@ -124,7 +124,7 @@ export async function run(input: ValuationInput, client: HuislyClient, platform:
 		lookupEstimate(client, query),
 	);
 	const parts = [
-		`Estimated ${summary.delivered} of ${input.addresses.length} home(s). Model estimates, not appraisals (taxatie).`,
+		`Estimated ${summary.delivered} of ${input.addresses.length} home(s). Each result is a model estimate, not an appraisal (taxatie).`,
 	];
 	if (summary.free > 0) parts.push(`${summary.free} without an estimate (not charged): see "message".`);
 	if (summary.skipped > 0)

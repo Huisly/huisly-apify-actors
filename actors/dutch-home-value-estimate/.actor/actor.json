@@ -2,7 +2,7 @@
 	"actorSpecification": 1,
 	"name": "dutch-home-value-estimate",
 	"title": "Dutch Home Value Estimate",
-	"description": "Estimate the sale price of a Dutch home from its postcode and house number: a price range with a central value, model accuracy and asking-price comparison. A model estimate, not an appraisal (taxatie). Powered by Huisly.",
+	"description": "Get a Dutch home’s estimated sale price range by postcode and house number, with model accuracy and the asking price when available. A model estimate, not an appraisal (taxatie). Powered by Huisly.",
 	"version": "1.0",
 	"buildTag": "latest",
 	"dockerfile": "../Dockerfile",

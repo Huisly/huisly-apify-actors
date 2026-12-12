@@ -1,6 +1,6 @@
 {
 	"title": "Dutch property lookup",
-	"description": "Look up Dutch homes by postcode and house number: BAG ids, WOZ values, the registered energy label and building facts. One result per address; you pay only for homes found.",
+	"description": "Look up a Dutch property by postcode and house number. Get BAG identifiers, WOZ value history, the registered energy label, construction year and floor area where available. Powered by Huisly.",
 	"type": "object",
 	"schemaVersion": 1,
 	"properties": {
@@ -8,11 +8,14 @@
 			"title": "Addresses (postcode + house number)",
 			"type": "array",
 			"editor": "stringList",
-			"description": "Dutch addresses, one per line (up to 100). Best: postcode and house number, with letter or addition when the home has one, e.g. \"1012 JS 1\" or \"1015 CC 999-2\". A typed address such as \"Dam 1, Amsterdam\" also works. When several homes match (for example flats 1, 2 and 3 at one number), the result lists them as candidates, free of charge; enter the one you mean.",
-			"prefill": ["1012 JS 1"],
-			"example": ["1012 JS 1", "Dam 1, Amsterdam"],
+			"description": "Enter up to 100 Dutch addresses, one per line. Use a postcode and house number, including any letter or addition, such as \"3012 GR 382F\". For ambiguous matches, choose a propertySlug from candidates and try again.",
+			"prefill": ["3012 GR 382F"],
+			"example": ["3012 GR 382F"],
 			"minItems": 1,
-			"maxItems": 100
+			"maxItems": 100,
+			"items": {
+				"type": "string"
+			}
 		}
 	},
 	"required": ["addresses"]

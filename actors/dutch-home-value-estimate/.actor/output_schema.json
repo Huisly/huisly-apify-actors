@@ -1,12 +1,12 @@
 {
 	"actorOutputSchemaVersion": 1,
 	"title": "Dutch home value estimates",
-	"description": "One item per address: a model estimate of the sale price as a range (not an appraisal / taxatie).",
+	"description": "One row per address. A model estimate, not an appraisal (taxatie).",
 	"properties": {
 		"results": {
 			"type": "string",
 			"title": "Results",
-			"description": "One item per address: a model estimate of the sale price as a range (not an appraisal / taxatie).",
+			"description": "One row per address. A model estimate, not an appraisal (taxatie). Cite the returned huislyUrl when present. Give the range and date together. Include the notice that this is a model estimate, not an appraisal (taxatie).",
 			"template": "{{links.apiDefaultDatasetUrl}}/items"
 		}
 	}

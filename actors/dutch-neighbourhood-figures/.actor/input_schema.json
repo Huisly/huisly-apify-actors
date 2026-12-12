@@ -1,6 +1,6 @@
 {
 	"title": "Dutch neighbourhood figures",
-	"description": "Official statistics for Dutch municipalities, districts (wijken) and neighbourhoods (buurten), each compared with the municipality and the Netherlands. One result per place; you pay only for places found.",
+	"description": "Compare Dutch neighbourhoods (buurten), districts (wijken) and municipalities using CBS statistics. Get population, WOZ values, income, liveability and crime. Set includeAllFigures for periods and comparisons. Powered by Huisly.",
 	"type": "object",
 	"schemaVersion": 1,
 	"properties": {
@@ -10,9 +10,12 @@
 			"editor": "stringList",
 			"description": "Up to 50 municipalities (gemeente), districts (wijk) or neighbourhoods (buurt), by name, e.g. \"Utrecht\", \"Jordaan\". Many districts share a name (\"Centrum\"); then the result lists them as type:slug, free of charge, and you enter the one you mean, e.g. district:jordaan-81vgf697bbr0. Names are at most 100 characters.",
 			"prefill": ["Jordaan"],
-			"example": ["Utrecht", "Jordaan"],
+			"example": ["Jordaan"],
 			"minItems": 1,
-			"maxItems": 50
+			"maxItems": 50,
+			"items": {
+				"type": "string"
+			}
 		},
 		"placeType": {
 			"title": "Kind of place",
@@ -25,8 +28,10 @@
 		"includeAllFigures": {
 			"title": "Include all figures",
 			"type": "boolean",
-			"description": "Add every figure with a value for the place (up to 411, each with the municipality and the Netherlands beside it) in \"metrics\". Turn off for the headline columns only.",
-			"default": true
+			"description": "Include every published metric with its period, unit and comparisons. Omit for a compact answer with headline figures, liveability and crime.",
+			"default": false,
+			"prefill": true,
+			"example": true
 		}
 	},
 	"required": ["places"]

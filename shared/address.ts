@@ -71,10 +71,15 @@ export async function resolveTarget(client: HuislyClient, text: string): Promise
 	const structured = parseStructuredAddress(trimmed);
 	if (structured) return { status: "found", value: { kind: "address", address: structured } };
 	if (isPropertySlug(trimmed)) return { status: "found", value: { kind: "slug", slug: trimmed } };
+	if (trimmed.length > 100)
+		return {
+			status: "not_found",
+			reason: "Use at most 100 characters for an address or enter its property slug.",
+		};
 	if (trimmed.length < 2) return { status: "not_found", reason: "Too short to be an address." };
 
 	const { data, hint } = await client.get<SearchAddressesResponse>("/data/v1/addresses/search", {
-		q: trimmed.slice(0, 100),
+		q: trimmed,
 		limit: "10",
 	});
 	const homes = data.filter(

@@ -73,6 +73,7 @@ export interface ListingsInput {
 	minEnergyLabel?: EnergyLabel;
 	furnishing: FurnishingStatus[];
 	excludeUnderOffer: boolean;
+	applicationFee?: "yes" | "no";
 	maxResults: number;
 }
 
@@ -93,6 +94,7 @@ export function parseInput(raw: unknown): ListingsInput {
 		throw new InputError('"minLivingAreaM2" is higher than "maxLivingAreaM2".');
 	}
 	return {
+		...optional("applicationFee", oneOf(input, "applicationFee", ["yes", "no"] as const)),
 		places: stringList(input, "places", { min: 1, max: 10, maxLength: 200 }),
 		listingType: oneOf(input, "listingType", ["for-rent", "for-sale"] as const, "for-rent") ?? "for-rent",
 		propertyTypes: manyOf(input, "propertyTypes", PROPERTY_TYPES),
@@ -106,13 +108,17 @@ export function parseInput(raw: unknown): ListingsInput {
 		...optional("minEnergyLabel", oneOf(input, "minEnergyLabel", ENERGY_LABELS)),
 		furnishing: manyOf(input, "furnishing", FURNISHING_STATUSES),
 		excludeUnderOffer: boolean(input, "excludeUnderOffer", false),
-		maxResults: integer(input, "maxResults", { min: 1, max: MAX_RESULTS }, 100) ?? 100,
+		maxResults: integer(input, "maxResults", { min: 1, max: MAX_RESULTS }, 5) ?? 5,
 	};
 }
 
 /** The request body without cursor and limit. Prices go to the API in euro cents, as strings. */
 export function buildSearch(input: ListingsInput, places: readonly PlaceChoice[]) {
 	const filters = {
+		...optional(
+			"hasApplicationFee",
+			input.applicationFee === undefined ? undefined : input.applicationFee === "yes",
+		),
 		...(input.propertyTypes.length > 0 ? { propertyTypes: input.propertyTypes } : {}),
 		...optional("minPriceCents", input.minPrice === undefined ? undefined : centsFromEuros(input.minPrice)),
 		...optional("maxPriceCents", input.maxPrice === undefined ? undefined : centsFromEuros(input.maxPrice)),
@@ -176,6 +182,7 @@ export function toItem(listing: Listing) {
 export type ListingItem = ReturnType<typeof toItem>;
 
 export async function run(input: ListingsInput, client: HuislyClient, platform: Platform): Promise<string> {
+	if (platform.remaining(EVENT) < 1) return "Stopped at the maximum cost per run you set.";
 	const places = new Map<string, PlaceChoice>();
 	for (const text of input.places) {
 		const place = await resolvePlace(client, text, PLACE_ORDER);
@@ -220,17 +227,19 @@ export async function run(input: ListingsInput, client: HuislyClient, platform: 
 		state.pages++;
 		state.cursor = page.pagination.nextCursor;
 		if (charged < fresh.length) {
+			await platform.commit();
 			budgetReached = true;
 			break;
 		}
 		// The last page, or a page that moved nothing forward: stop rather than pay for loops.
 		const circled = state.cursor !== null && state.cursors.includes(state.cursor);
-		if (state.cursor === null || state.cursor === previous || page.data.length === 0 || circled) {
+		if (state.cursor === null || state.cursor === previous || fresh.length === 0 || circled) {
 			state.done = true;
 		} else {
 			state.cursors.push(state.cursor);
 			await platform.status(`Found ${seen.size} listings ${kind} in ${where} so far…`);
 		}
+		await platform.commit();
 	}
 	const pushed = seen.size;
 	const pages = state.pages;
@@ -238,7 +247,7 @@ export async function run(input: ListingsInput, client: HuislyClient, platform: 
 
 	platform.info(`${pushed} listings in ${pages} page${pages === 1 ? "" : "s"}.`);
 	if (pushed === 0 && !budgetReached) {
-		return `No open listings ${kind} in ${where} match these filters. Nothing was charged.`;
+		return `No open listings ${kind} in ${where} match these filters. No listing fee applies.`;
 	}
 	const parts = [`Found ${pushed} listing${pushed === 1 ? "" : "s"} ${kind} in ${where}, newest first.`];
 	if (budgetReached) parts.push("Stopped at the maximum cost per run you set.");

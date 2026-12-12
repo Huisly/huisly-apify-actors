@@ -20,12 +20,15 @@
 		"check": "npm run lint && npm run typecheck && npm test"
 	},
 	"dependencies": {
-		"apify": "3.8.0"
+		"apify": "4.0.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.10",
 		"@types/node": "24.19.5",
 		"ajv": "8.20.0",
 		"typescript": "7.0.2"
+	},
+	"overrides": {
+		"css-what": "8.1.0"
 	}
 }

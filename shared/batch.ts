@@ -91,6 +91,7 @@ export async function lookupEach<T extends object>(
 			await platform.push([duplicate(query)]);
 			state.free++;
 			state.next = index + 1;
+			await platform.commit();
 			continue;
 		}
 		if (platform.remaining(event) < 1) {
@@ -117,6 +118,7 @@ export async function lookupEach<T extends object>(
 		}
 		state.keys.push(key);
 		state.next = index + 1;
+		await platform.commit();
 	}
 	return { delivered: state.delivered, free: state.free, skipped };
 }

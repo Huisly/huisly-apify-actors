@@ -28,7 +28,7 @@ describe("home value estimate", () => {
 		const [, second] = platform.items as { status: string; message: string }[];
 		assert.equal(second?.status, "not_found");
 		assert.match(second?.message ?? "", /No estimate/);
-		assert.match(message, /not appraisals/);
+		assert.match(message, /not an appraisal/);
 	});
 
 	it("does not charge an answer without a range", async () => {

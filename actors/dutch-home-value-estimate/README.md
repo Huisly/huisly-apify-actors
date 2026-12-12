@@ -43,43 +43,38 @@ example new-build units or homes outside its coverage) come back as `not_found`,
 }
 ```
 
-### Output example (illustrative, shortened)
+### Output example (one row, shortened, 12 December 2026)
 
 ```json
 {
-	"query": "1015 CC 999-2",
+	"query": "3012 GR 382F",
 	"status": "found",
-	"huislyUrl": "https://www.huisly.nl/property/amsterdam-keizersgracht-999-2-k8d3m2p9x4qz",
-	"address": "Keizersgracht 999-2, 1015 CC Amsterdam",
-	"estimateEur": 430000,
-	"estimateLowEur": 390000,
-	"estimateHighEur": 475000,
-	"likelyLowEur": 400000,
-	"likelyHighEur": 460000,
-	"areaBasis": "registered_area",
-	"areaM2": 92,
-	"asOf": "2026-11-19",
-	"method": "woz_and_comparables",
-	"askingPriceEur": 425000,
-	"askingPriceVsEstimate": "within",
-	"testedSales": 105,
-	"shareOfTestedSalesInRange": 0.76,
-	"targetShareInRange": 0.8,
-	"shareOfTestedSalesInLikelyRange": 0.51,
-	"homesForSaleNearby": 2,
-	"notice": "Model estimate, not an appraisal (taxatie): an indicative price range computed by a statistical model from public data (WOZ values, published sales, asking prices nearby), without a visit to the home. …"
+	"address": "Karel Doormanstraat 382F, 3012 GR Rotterdam",
+	"huislyUrl": "https://www.huisly.nl/property/rotterdam-karel-doormanstraat-382-f-6dr3xfsjdx7t",
+	"estimateEur": 362000,
+	"estimateLowEur": 310000,
+	"estimateHighEur": 423000,
+	"asOf": "2026-12-12",
+	"method": "woz_comparables_and_ask",
+	"testedSales": 44,
+	"notice": "Model estimate, not an appraisal (taxatie): an indicative price range computed by a statistical model from public data (WOZ values, published sales, asking prices nearby), without a visit to the home. Not a valuation report; do not use it where a lender, court or tax office requires a taxatie by a registered appraiser."
 }
 ```
 
 ## How much does it cost?
 
-**$0.15 per estimate delivered.** Unknown or ambiguous addresses and homes without an estimate cost nothing. Set
-the run's maximum cost to cap what you spend.
+| Event                           | Price (USD) |
+| ------------------------------- | ----------: |
+| Run start at the default memory |    $0.00005 |
+| Each estimate delivered         |       $0.15 |
+
+Apify charges for the start even if the run finds nothing or fails. The start fee scales with memory
+(one event per GB, minimum one). Empty results and errors incur no estimate fee.
+Set the maximum run cost to limit spending, including the start fee.
 
 ## Use it from AI assistants and agents (MCP)
 
-This Actor is a ready-made tool for AI agents. Its input and output are fully described, so an assistant can call it
-on its own and cite the result with its Huisly link.
+Cite [Huisly](https://www.huisly.nl/data) using the returned `huislyUrl` when available. Give the range and date together. Include the notice that this is a model estimate, not an appraisal (taxatie).
 
 - **Apify MCP server:** add `https://mcp.apify.com/?tools=huisly/dutch-home-value-estimate` to Claude, ChatGPT, Cursor or any MCP client.
 - **Ask in plain words**, for example: _"Give me a price range for 3012 GR 382F in Rotterdam, and say how reliable it is."_

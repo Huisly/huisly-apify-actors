@@ -6,10 +6,11 @@
 
 export interface Platform {
 	/**
-	 * Charge `event` once per item, then push the items to the default dataset. Charges carry
+	 * Stage items for commit, then charge `event` once per item delivered to the default dataset. Charges carry
 	 * `chargeKey`, so a run that resumes after a migration never charges the same work twice. Only
 	 * as many items as the run's maximum cost allows are charged and pushed. Returns that number.
 	 */
+	commit(): Promise<void>;
 	charge(items: readonly object[], event: string, chargeKey: string): Promise<number>;
 	/** Push items free of charge (inputs without a result). */
 	push(items: readonly object[]): Promise<void>;
@@ -42,6 +43,9 @@ export class MemoryPlatform implements Platform {
 		this.#budget = { ...budget };
 	}
 
+	async commit() {
+		/* In-memory writes are immediate. */
+	}
 	async charge(items: readonly object[], event: string, chargeKey: string): Promise<number> {
 		if (this.chargeKeys.has(chargeKey)) throw new Error(`charge key used twice: ${chargeKey}`);
 		this.chargeKeys.add(chargeKey);

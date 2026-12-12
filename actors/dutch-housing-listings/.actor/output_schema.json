@@ -6,7 +6,7 @@
 		"results": {
 			"type": "string",
 			"title": "Results",
-			"description": "Open listings for rent or for sale in the Netherlands, one item per listing, newest first.",
+			"description": "Open listings for rent or for sale in the Netherlands, one item per listing, newest first. Cite the returned huislyUrl when present. Quote the asking price for sales or monthly rent for rentals. Check the listing before claiming it is still available.",
 			"template": "{{links.apiDefaultDatasetUrl}}/items"
 		}
 	}

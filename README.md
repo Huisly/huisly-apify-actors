@@ -4,14 +4,15 @@ Four [Apify](https://apify.com) Actors for Dutch real estate data, powered by th
 [Huisly Data API](https://www.huisly.nl/data). Run them in Apify Console, call them through the Apify API, or let an
 AI assistant use them as tools through the [Apify MCP server](https://mcp.apify.com).
 
-| Actor                                                                                                                              | Input                                                  | Output                                                           | Price              |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------- | ------------------ |
-| [Dutch Housing Listings Search](https://apify.com/huisly/dutch-housing-listings) ([source](actors/dutch-housing-listings))         | Places in the Netherlands, rent or sale, filters       | One item per open listing, newest first                          | $0.001 per listing |
-| [Dutch Property Lookup](https://apify.com/huisly/dutch-property-lookup) ([source](actors/dutch-property-lookup))                   | Postcode + house number                                | BAG ids, WOZ values, energy label, building facts                | $0.10 per property |
-| [Dutch Neighbourhood Figures](https://apify.com/huisly/dutch-neighbourhood-figures) ([source](actors/dutch-neighbourhood-figures)) | Municipality, district (wijk) or neighbourhood (buurt) | CBS statistics, liveability and crime, with comparisons          | $0.10 per place    |
-| [Dutch Home Value Estimate](https://apify.com/huisly/dutch-home-value-estimate) ([source](actors/dutch-home-value-estimate))       | Postcode + house number                                | A model estimate of the sale price as a range (not an appraisal) | $0.15 per estimate |
+| Actor                                                                                                                              | Input                                                  | Output                                                  | Price              |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------- | ------------------ |
+| [Dutch Housing Listings Search](https://apify.com/huisly/dutch-housing-listings) ([source](actors/dutch-housing-listings))         | Places in the Netherlands, rent or sale, filters       | One item per open listing, newest first                 | $0.001 per listing |
+| [Dutch Property Lookup](https://apify.com/huisly/dutch-property-lookup) ([source](actors/dutch-property-lookup))                   | Postcode + house number                                | BAG ids, WOZ values, energy label, building facts       | $0.10 per property |
+| [Dutch Neighbourhood Figures](https://apify.com/huisly/dutch-neighbourhood-figures) ([source](actors/dutch-neighbourhood-figures)) | Municipality, district (wijk) or neighbourhood (buurt) | CBS statistics, liveability and crime, with comparisons | $0.10 per place    |
+| [Dutch Home Value Estimate](https://apify.com/huisly/dutch-home-value-estimate) ([source](actors/dutch-home-value-estimate))       | Postcode + house number                                | A model estimate, not an appraisal (taxatie)            | $0.15 per estimate |
 
-You pay per result. Not-found and ambiguous inputs, empty searches and errors are never charged, and every Actor
+Apify charges $0.00005 per start event (one per GB, minimum one), even on empty or failed runs.
+Unresolved inputs, empty searches and errors incur no result fee. Every Actor
 stops before work that the run's maximum cost would not cover.
 
 Huisly gathers listings from across the Dutch housing market with search and AI, and matches homes to the
@@ -46,6 +47,14 @@ test/                        Shared tests, schema checks and API fixtures
 - Items are built field by field: facts and links, no listing descriptions or photos, no names or contact details
   of agents or landlords.
 
+Listings default to five rentals. Set `listingType` explicitly to choose sales. Neighbourhood queries default
+to headline data. Set `includeAllFigures: true` for comparisons. The Store examples show sales and full figures.
+
+Each loop stages one page or input, advances its cursor, then calls `commit()`. A single checkpoint stores
+the new cursor and pending rows. On resume the Actor compares dataset size and charged counts before replaying
+missing writes with the same charge key. Keep the default dataset exclusive to the Actor during a run.
+If storage fails the result fee is skipped. A failure after delivery can leave rows unpaid until resurrection.
+
 ## Develop
 
 ```bash
@@ -57,14 +66,14 @@ Run an Actor locally against the live API with your own key from the [Huisly con
 
 ```bash
 mkdir -p storage/key_value_stores/default
-echo '{"addresses":["1012 JS 1"]}' > storage/key_value_stores/default/INPUT.json
+echo '{"addresses":["3012 GR 382F"]}' > storage/key_value_stores/default/INPUT.json
 HUISLY_API_KEY=... node actors/dutch-property-lookup/src/main.ts
 ```
 
 Deploy (maintainers): from a fresh clone of a reviewed commit on `main` (the monorepo push uploads every file Git
 tracks or does not ignore), with apify-cli 1.14 or later and the `huislyApiKey` secret set
 (`apify secrets add huislyApiKey ...`), run `apify push` in each Actor's folder. Each Actor is priced per event:
-`listing` $0.001, `property` $0.10, `area` $0.10, `estimate` $0.15, plus Apify's `apify-actor-start` event and no
+`listing` $0.001, `property` $0.10, `area` $0.10, `estimate` $0.15, plus Apify's $0.00005 `apify-actor-start` event and no
 price on `apify-default-dataset-item`. On Apify, an Actor refuses to start paid work when its pricing differs from
 that.
 

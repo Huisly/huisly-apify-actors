@@ -158,7 +158,7 @@
 	"views": {
 		"overview": {
 			"title": "Estimates",
-			"description": "One row per home: estimated sale price range. Model estimates, not appraisals (taxatie).",
+			"description": "One row per home: estimated sale price range. Each result is a model estimate, not an appraisal (taxatie).",
 			"transformation": {
 				"fields": [
 					"query",

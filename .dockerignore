@@ -1,0 +1,9 @@
+.git
+.github
+node_modules
+storage
+test
+actors/*/test
+*.md
+.env
+.env.*

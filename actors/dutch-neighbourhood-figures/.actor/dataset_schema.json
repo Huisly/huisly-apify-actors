@@ -1,0 +1,335 @@
+{
+	"actorSpecification": 1,
+	"fields": {
+		"$schema": "http://json-schema.org/draft-07/schema#",
+		"type": "object",
+		"properties": {
+			"query": {
+				"type": "string",
+				"description": "The place exactly as it was entered in the input."
+			},
+			"status": {
+				"type": "string",
+				"description": "found: figures delivered (charged). not_found: no single place matches; message lists the options (not charged)."
+			},
+			"message": {
+				"type": ["string", "null"],
+				"description": "What to change when status is not_found, e.g. the type:slug of the place you mean."
+			},
+			"placeType": {
+				"type": "string",
+				"description": "municipality (gemeente), district (wijk) or neighborhood (buurt)."
+			},
+			"placeSlug": {
+				"type": "string",
+				"description": "Huisly's id for the place. Enter type:slug (e.g. municipality:utrecht-y6dakrnypxa1) to pick it exactly."
+			},
+			"name": {
+				"type": "string",
+				"description": "Name of the place."
+			},
+			"cbsCode": {
+				"type": "string",
+				"description": "CBS area code, e.g. GM0344 (municipality), WK034401 (district), BU03440101 (neighbourhood)."
+			},
+			"municipality": {
+				"type": ["string", "null"],
+				"description": "Municipality the place lies in."
+			},
+			"district": {
+				"type": ["string", "null"],
+				"description": "District the place lies in (for a neighbourhood)."
+			},
+			"huislyUrl": {
+				"type": ["string", "null"],
+				"description": "The place's page on Huisly with all figures, maps and listings."
+			},
+			"population": {
+				"type": ["number", "null"],
+				"description": "Residents (CBS)."
+			},
+			"households": {
+				"type": ["number", "null"],
+				"description": "Households (CBS)."
+			},
+			"averageHouseholdSize": {
+				"type": ["number", "null"],
+				"description": "Average household size (persons)."
+			},
+			"homes": {
+				"type": ["number", "null"],
+				"description": "Housing stock: number of homes."
+			},
+			"averageWozValueEur": {
+				"type": ["number", "null"],
+				"description": "Average WOZ value of homes, in euros (CBS statistic)."
+			},
+			"averageSalePriceEur": {
+				"type": ["number", "null"],
+				"description": "Average sale price of homes sold, in euros."
+			},
+			"ownerOccupiedSharePct": {
+				"type": ["number", "null"],
+				"description": "Share of owner-occupied homes, percent (50 = 50%)."
+			},
+			"rentalSharePct": {
+				"type": ["number", "null"],
+				"description": "Share of rented homes, percent."
+			},
+			"socialRentalSharePct": {
+				"type": ["number", "null"],
+				"description": "Share of homes rented from a housing association (social housing), percent."
+			},
+			"averageIncomePerResidentEur": {
+				"type": ["number", "null"],
+				"description": "Average income per resident, in euros per year (CBS statistic)."
+			},
+			"populationDensityPerKm2": {
+				"type": ["number", "null"],
+				"description": "Residents per square kilometre of land."
+			},
+			"energyLabelAOrBetterSharePct": {
+				"type": ["number", "null"],
+				"description": "Share of homes with energy label A or better, percent."
+			},
+			"homesWithSolarPanelsSharePct": {
+				"type": ["number", "null"],
+				"description": "Share of homes with solar panels, percent."
+			},
+			"distanceToTrainStationKm": {
+				"type": ["number", "null"],
+				"description": "Average road distance to a train station, kilometres."
+			},
+			"liveabilityScore": {
+				"type": ["number", "null"],
+				"description": "Leefbaarometer liveability score (higher is better)."
+			},
+			"liveabilityYear": {
+				"type": ["integer", "null"],
+				"description": "Year of the liveability measurement."
+			},
+			"crimeYear": {
+				"type": ["integer", "null"],
+				"description": "Newest year of registered crime figures."
+			},
+			"crimeYearIsFinal": {
+				"type": ["boolean", "null"],
+				"description": "False while the newest crime year is provisional."
+			},
+			"crime": {
+				"type": ["array", "null"],
+				"description": "Registered crimes in crimeYear by category: category and count. A withheld category is absent, never zero."
+			},
+			"metrics": {
+				"type": ["array", "null"],
+				"description": "Every figure with a value for the place (the published contract names 411: population, households, housing, energy, income, labour, care, business, vehicles, distances to amenities, energy labels). Each has key, unit, value, periodStart, periodEnd, and the same figure for the district, municipality and the Netherlands."
+			},
+			"sources": {
+				"type": ["string", "null"],
+				"description": "Sources and licences to credit when you republish the figures (CBS and others)."
+			}
+		},
+		"required": ["query", "status"]
+	},
+	"views": {
+		"overview": {
+			"title": "Places",
+			"description": "One row per place: people, homes, WOZ, income and liveability.",
+			"transformation": {
+				"fields": [
+					"name",
+					"placeType",
+					"municipality",
+					"population",
+					"homes",
+					"averageWozValueEur",
+					"averageIncomePerResidentEur",
+					"ownerOccupiedSharePct",
+					"liveabilityScore",
+					"huislyUrl"
+				]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"name": {
+						"label": "Place",
+						"format": "text"
+					},
+					"placeType": {
+						"label": "Type",
+						"format": "text"
+					},
+					"municipality": {
+						"label": "Municipality",
+						"format": "text"
+					},
+					"population": {
+						"label": "Population",
+						"format": "number"
+					},
+					"homes": {
+						"label": "Homes",
+						"format": "number"
+					},
+					"averageWozValueEur": {
+						"label": "Avg WOZ (EUR)",
+						"format": "number"
+					},
+					"averageIncomePerResidentEur": {
+						"label": "Income/resident (EUR)",
+						"format": "number"
+					},
+					"ownerOccupiedSharePct": {
+						"label": "Owner-occupied %",
+						"format": "number"
+					},
+					"liveabilityScore": {
+						"label": "Liveability",
+						"format": "number"
+					},
+					"huislyUrl": {
+						"label": "Huisly page",
+						"format": "link"
+					}
+				}
+			}
+		},
+		"housing": {
+			"title": "Housing",
+			"description": "Homes, ownership, prices and energy.",
+			"transformation": {
+				"fields": [
+					"name",
+					"homes",
+					"ownerOccupiedSharePct",
+					"rentalSharePct",
+					"socialRentalSharePct",
+					"averageWozValueEur",
+					"averageSalePriceEur",
+					"energyLabelAOrBetterSharePct",
+					"homesWithSolarPanelsSharePct"
+				]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"name": {
+						"label": "Place",
+						"format": "text"
+					},
+					"homes": {
+						"label": "Homes",
+						"format": "number"
+					},
+					"ownerOccupiedSharePct": {
+						"label": "Owner-occupied %",
+						"format": "number"
+					},
+					"rentalSharePct": {
+						"label": "Rental %",
+						"format": "number"
+					},
+					"socialRentalSharePct": {
+						"label": "Social rent %",
+						"format": "number"
+					},
+					"averageWozValueEur": {
+						"label": "Avg WOZ (EUR)",
+						"format": "number"
+					},
+					"averageSalePriceEur": {
+						"label": "Avg sale price (EUR)",
+						"format": "number"
+					},
+					"energyLabelAOrBetterSharePct": {
+						"label": "Label A+ %",
+						"format": "number"
+					},
+					"homesWithSolarPanelsSharePct": {
+						"label": "Solar panels %",
+						"format": "number"
+					}
+				}
+			}
+		},
+		"figures": {
+			"title": "All figures",
+			"description": "One row per figure per place, with the municipality and the Netherlands beside it.",
+			"transformation": {
+				"unwind": ["metrics"],
+				"fields": [
+					"name",
+					"key",
+					"unit",
+					"value",
+					"periodStart",
+					"periodEnd",
+					"municipalityValue",
+					"netherlandsValue"
+				]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"name": {
+						"label": "Place",
+						"format": "text"
+					},
+					"key": {
+						"label": "Figure",
+						"format": "text"
+					},
+					"unit": {
+						"label": "Unit",
+						"format": "text"
+					},
+					"value": {
+						"label": "Value",
+						"format": "number"
+					},
+					"periodStart": {
+						"label": "From",
+						"format": "date"
+					},
+					"periodEnd": {
+						"label": "To",
+						"format": "date"
+					},
+					"municipalityValue": {
+						"label": "Municipality",
+						"format": "number"
+					},
+					"netherlandsValue": {
+						"label": "Netherlands",
+						"format": "number"
+					}
+				}
+			}
+		},
+		"problems": {
+			"title": "Not found",
+			"description": "Place names without a single match, with the options. Not charged.",
+			"transformation": {
+				"fields": ["query", "status", "message"]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"query": {
+						"label": "Input",
+						"format": "text"
+					},
+					"status": {
+						"label": "Status",
+						"format": "text"
+					},
+					"message": {
+						"label": "Message",
+						"format": "text"
+					}
+				}
+			}
+		}
+	}
+}

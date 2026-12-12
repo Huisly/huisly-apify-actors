@@ -1,0 +1,33 @@
+{
+	"title": "Dutch neighbourhood figures",
+	"description": "Official statistics for Dutch municipalities, districts (wijken) and neighbourhoods (buurten), each compared with the municipality and the Netherlands. One result per place; you pay only for places found.",
+	"type": "object",
+	"schemaVersion": 1,
+	"properties": {
+		"places": {
+			"title": "Places in the Netherlands",
+			"type": "array",
+			"editor": "stringList",
+			"description": "Up to 50 municipalities (gemeente), districts (wijk) or neighbourhoods (buurt), by name, e.g. \"Utrecht\", \"Jordaan\". Many districts share a name (\"Centrum\"); then the result lists them as type:slug, free of charge, and you enter the one you mean, e.g. district:jordaan-81vgf697bbr0.",
+			"prefill": ["Jordaan"],
+			"example": ["Utrecht", "Jordaan"],
+			"minItems": 1,
+			"maxItems": 50
+		},
+		"placeType": {
+			"title": "Kind of place",
+			"type": "string",
+			"editor": "select",
+			"description": "Only match this kind of place. Leave empty to match a municipality first, then a district, then a neighbourhood.",
+			"enum": ["municipality", "district", "neighborhood"],
+			"enumTitles": ["Municipality (gemeente)", "District (wijk)", "Neighbourhood (buurt)"]
+		},
+		"includeAllFigures": {
+			"title": "Include all figures",
+			"type": "boolean",
+			"description": "Add every figure with a value for the place (up to 411, each with the municipality and the Netherlands beside it) in \"metrics\". Turn off for the headline columns only.",
+			"default": true
+		}
+	},
+	"required": ["places"]
+}

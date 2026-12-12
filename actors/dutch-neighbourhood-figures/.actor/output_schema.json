@@ -1,0 +1,13 @@
+{
+	"actorOutputSchemaVersion": 1,
+	"title": "Dutch neighbourhood figures",
+	"description": "One item per municipality, district or neighbourhood: official statistics with comparisons.",
+	"properties": {
+		"results": {
+			"type": "string",
+			"title": "Results",
+			"description": "One item per municipality, district or neighbourhood: official statistics with comparisons.",
+			"template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+		}
+	}
+}

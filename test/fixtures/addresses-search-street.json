@@ -1,0 +1,19 @@
+{
+	"data": [
+		{
+			"type": "street",
+			"street": "Keizersgracht",
+			"locality": "Amsterdam",
+			"municipality": "Amsterdam",
+			"addressCount": 1210
+		},
+		{
+			"type": "street",
+			"street": "Keizersgracht",
+			"locality": "Eindhoven",
+			"municipality": "Eindhoven",
+			"addressCount": 64
+		}
+	],
+	"hint": "add_house_number"
+}

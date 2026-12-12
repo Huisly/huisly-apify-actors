@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { MemoryPlatform } from "../../../shared/platform.ts";
+import type { SearchListingsResponse } from "../../../shared/types.ts";
+import { FakeApi, fixture } from "../../../test/helpers.ts";
+import { buildSearch, EVENT, parseInput, run, toItem } from "../src/listings.ts";
+
+const page1 = fixture<SearchListingsResponse>("listings-page-1");
+const page2 = fixture<SearchListingsResponse>("listings-page-2");
+
+function api(pages: SearchListingsResponse[] = [page1, page2]) {
+	let index = 0;
+	return new FakeApi({
+		"GET /data/v1/places/search": () => fixture("places-search"),
+		"POST /data/v1/listings/search": () =>
+			pages[index++] ?? { data: [], pagination: { nextCursor: null, limit: 50 } },
+	});
+}
+
+describe("listings input", () => {
+	it("applies defaults", () => {
+		const input = parseInput({ places: ["Amsterdam"] });
+		assert.equal(input.listingType, "for-rent");
+		assert.equal(input.maxResults, 100);
+		assert.equal(input.excludeUnderOffer, false);
+	});
+
+	it("rejects bad input with a clear message", () => {
+		assert.throws(() => parseInput({}), /"places"/);
+		assert.throws(() => parseInput({ places: ["A"], minPrice: 3000, maxPrice: 1000 }), /higher than/);
+		assert.throws(() => parseInput({ places: ["A"], listingType: "lease" }), /for-rent, for-sale/);
+		assert.throws(() => parseInput({ places: Array.from({ length: 11 }, (_, i) => `p${i}`) }), /at most 10/);
+	});
+
+	it("sends prices in cents and only the filters given", () => {
+		const input = parseInput({
+			places: ["x"],
+			listingType: "for-sale",
+			minPrice: 300000,
+			propertyTypes: ["house"],
+		});
+		const search = buildSearch(input, [
+			{ type: "municipality", slug: "amsterdam-gsxxzjaz98rj", displayName: "Amsterdam", description: "" },
+		]);
+		assert.deepEqual(search, {
+			listingType: "for-sale",
+			places: [{ type: "municipality", slug: "amsterdam-gsxxzjaz98rj" }],
+			filters: { propertyTypes: ["house"], minPriceCents: "30000000" },
+		});
+	});
+});
+
+describe("listings run", () => {
+	it("follows the cursor and charges one event per listing", async () => {
+		const fake = api();
+		const platform = new MemoryPlatform();
+		const message = await run(parseInput({ places: ["Amsterdam"], maxResults: 100 }), fake, platform);
+		assert.equal(platform.items.length, 5);
+		assert.equal(platform.charges[EVENT], 5);
+		assert.equal(fake.count("POST", "/data/v1/listings/search"), 2);
+		const second = fake.calls.filter((call) => call.method === "POST")[1]?.body as { cursor?: string };
+		assert.equal(second.cursor, page1.pagination.nextCursor);
+		assert.match(message, /Found 5 listings for rent in Amsterdam \(municipality\)/);
+	});
+
+	it("never asks for more than maxResults", async () => {
+		const fake = api();
+		const platform = new MemoryPlatform();
+		const message = await run(parseInput({ places: ["Amsterdam"], maxResults: 3 }), fake, platform);
+		const body = fake.calls.find((call) => call.method === "POST")?.body as { limit: number };
+		assert.equal(body.limit, 3);
+		assert.equal(fake.count("POST", "/data/v1/listings/search"), 1);
+		assert.match(message, /raise "maxResults"/);
+	});
+
+	it("stops at the run's maximum cost and asks only for what it may charge", async () => {
+		const fake = api();
+		const platform = new MemoryPlatform({ [EVENT]: 2 });
+		const message = await run(parseInput({ places: ["Amsterdam"] }), fake, platform);
+		const body = fake.calls.find((call) => call.method === "POST")?.body as { limit: number };
+		assert.equal(body.limit, 2);
+		assert.equal(platform.charges[EVENT], 2);
+		assert.match(message, /maximum cost/);
+	});
+
+	it("makes no API call when the budget is already spent", async () => {
+		const fake = api();
+		const platform = new MemoryPlatform({ [EVENT]: 0 });
+		await run(parseInput({ places: ["Amsterdam"] }), fake, platform);
+		assert.equal(fake.count("POST", "/data/v1/listings/search"), 0);
+	});
+
+	it("charges nothing for an empty result", async () => {
+		const fake = api([{ data: [], pagination: { nextCursor: null, limit: 50 } }]);
+		const platform = new MemoryPlatform();
+		const message = await run(parseInput({ places: ["Amsterdam"] }), fake, platform);
+		assert.equal(platform.items.length, 0);
+		assert.equal(platform.charges[EVENT], undefined);
+		assert.match(message, /Nothing was charged/);
+	});
+});
+
+describe("listing item", () => {
+	it("holds facts only, with a Huisly link", () => {
+		const [first] = page1.data;
+		assert.ok(first);
+		const item = toItem(first);
+		assert.equal(item.priceEur, 425000);
+		assert.equal(item.energyLabel, "C");
+		assert.equal(item.address, "Keizersgracht 999-2, 1015 CC Amsterdam");
+		assert.equal(item.huislyUrl, "https://www.huisly.nl/property/amsterdam-keizersgracht-999-2-k8d3m2p9x4qz");
+		const text = JSON.stringify(item);
+		for (const left of ["description", "images", "sources", "agencies", "providerName"]) {
+			assert.ok(!text.includes(`"${left}"`), `${left} must not be in the item`);
+		}
+	});
+});

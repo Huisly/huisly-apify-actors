@@ -1,0 +1,13 @@
+{
+	"actorOutputSchemaVersion": 1,
+	"title": "Dutch home value estimates",
+	"description": "One item per address: a model estimate of the sale price as a range (not an appraisal / taxatie).",
+	"properties": {
+		"results": {
+			"type": "string",
+			"title": "Results",
+			"description": "One item per address: a model estimate of the sale price as a range (not an appraisal / taxatie).",
+			"template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+		}
+	}
+}

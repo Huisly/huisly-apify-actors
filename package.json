@@ -1,0 +1,31 @@
+{
+	"name": "huisly-apify-actors",
+	"private": true,
+	"type": "module",
+	"description": "Apify Actors for Dutch real estate data from the Huisly Data API: housing listings, property lookup (BAG, WOZ, energy label), neighbourhood figures and home value estimates",
+	"license": "MIT",
+	"homepage": "https://www.huisly.nl/data",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Huisly/huisly-apify-actors.git"
+	},
+	"engines": {
+		"node": ">=22.18"
+	},
+	"scripts": {
+		"lint": "biome ci .",
+		"format": "biome check --write .",
+		"typecheck": "tsc",
+		"test": "node --test --disable-warning=ExperimentalWarning \"test/**/*.test.ts\" \"actors/*/test/*.test.ts\"",
+		"check": "npm run lint && npm run typecheck && npm test"
+	},
+	"dependencies": {
+		"apify": "3.8.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.10",
+		"@types/node": "24.19.5",
+		"ajv": "8.20.0",
+		"typescript": "7.0.2"
+	}
+}

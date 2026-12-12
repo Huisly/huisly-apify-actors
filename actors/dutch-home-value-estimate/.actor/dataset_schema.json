@@ -1,0 +1,314 @@
+{
+	"actorSpecification": 1,
+	"fields": {
+		"$schema": "http://json-schema.org/draft-07/schema#",
+		"type": "object",
+		"properties": {
+			"query": {
+				"type": "string",
+				"description": "The address exactly as it was entered in the input."
+			},
+			"status": {
+				"type": "string",
+				"description": "found: estimate delivered (charged). ambiguous: several homes match, see candidates (not charged). not_found: unknown address, or no estimate for this home (not charged). no_data: no range returned (not charged)."
+			},
+			"message": {
+				"type": ["string", "null"],
+				"description": "What to change when status is not found, e.g. which house number addition to add. Null when found."
+			},
+			"huislyUrl": {
+				"type": ["string", "null"],
+				"description": "The home's page on Huisly, with photos, history and neighbourhood figures."
+			},
+			"propertySlug": {
+				"type": ["string", "null"],
+				"description": "Huisly's id for the home (property slug). Use it as input to look the same home up again."
+			},
+			"address": {
+				"type": "string",
+				"description": "Full address: street, house number with letter and addition, postal code and town, e.g. \"Keizersgracht 999-2, 1015 CC Amsterdam\"."
+			},
+			"street": {
+				"type": ["string", "null"],
+				"description": "Street name (openbare ruimte in the BAG)."
+			},
+			"houseNumber": {
+				"type": ["string", "null"],
+				"description": "House number with house letter and addition, e.g. \"999A-2\"."
+			},
+			"postalCode": {
+				"type": ["string", "null"],
+				"description": "Dutch postal code (postcode), e.g. \"1015 CC\"."
+			},
+			"city": {
+				"type": ["string", "null"],
+				"description": "Town or city (woonplaats)."
+			},
+			"municipality": {
+				"type": ["string", "null"],
+				"description": "Municipality (gemeente)."
+			},
+			"district": {
+				"type": ["string", "null"],
+				"description": "District (wijk), as CBS defines it."
+			},
+			"neighbourhood": {
+				"type": ["string", "null"],
+				"description": "Neighbourhood (buurt), as CBS defines it."
+			},
+			"latitude": {
+				"type": ["number", "null"],
+				"description": "Latitude (WGS 84)."
+			},
+			"longitude": {
+				"type": ["number", "null"],
+				"description": "Longitude (WGS 84)."
+			},
+			"estimateEur": {
+				"type": ["integer", "null"],
+				"description": "The model's central estimate of the sale price, in whole euros. A model estimate, not an appraisal (taxatie)."
+			},
+			"estimateLowEur": {
+				"type": ["integer", "null"],
+				"description": "Low end of the estimate range, euros."
+			},
+			"estimateHighEur": {
+				"type": ["integer", "null"],
+				"description": "High end of the estimate range, euros."
+			},
+			"likelyLowEur": {
+				"type": ["integer", "null"],
+				"description": "Low end of the narrower likely range (aimed at half of tested sales), euros."
+			},
+			"likelyHighEur": {
+				"type": ["integer", "null"],
+				"description": "High end of the narrower likely range, euros."
+			},
+			"areaBasis": {
+				"type": ["string", "null"],
+				"description": "The floor area the estimate assumes: registered_area (BAG), advertised_area or completed_unit."
+			},
+			"areaM2": {
+				"type": ["number", "null"],
+				"description": "The floor area the estimate assumes, square metres."
+			},
+			"otherScenarios": {
+				"type": ["array", "null"],
+				"description": "Estimates on other area bases, when the advertised and registered areas differ: same fields as the main estimate."
+			},
+			"asOf": {
+				"type": ["string", "null"],
+				"description": "Date of the estimate, YYYY-MM-DD."
+			},
+			"method": {
+				"type": ["string", "null"],
+				"description": "How it was estimated: public_sales, woz_and_comparables, woz_comparables_and_ask or comparables."
+			},
+			"askingPriceEur": {
+				"type": ["integer", "null"],
+				"description": "Asking price of an open listing for the home, euros, or null."
+			},
+			"askingPriceVsEstimate": {
+				"type": ["string", "null"],
+				"description": "Where the asking price falls: below, within or above the range, or conditional."
+			},
+			"groundLease": {
+				"type": ["string", "null"],
+				"description": "Ground lease assumption: own_land, assumed_bought_off or ongoing."
+			},
+			"groundLeaseNote": {
+				"type": ["string", "null"],
+				"description": "What the ground lease assumption means for the estimate."
+			},
+			"testedSales": {
+				"type": ["integer", "null"],
+				"description": "Recent sales held out to test the model."
+			},
+			"shareOfTestedSalesInRange": {
+				"type": ["number", "null"],
+				"description": "Share of tested sales that fell inside their range (0 to 1). Compare with targetShareInRange."
+			},
+			"targetShareInRange": {
+				"type": ["number", "null"],
+				"description": "The share the range is designed to cover (0 to 1)."
+			},
+			"shareOfTestedSalesInLikelyRange": {
+				"type": ["number", "null"],
+				"description": "Share of tested sales inside the likely range (aimed at 0.5)."
+			},
+			"homesForSaleNearby": {
+				"type": ["integer", "null"],
+				"description": "Comparable homes for sale nearby that the model looked at."
+			},
+			"sources": {
+				"type": ["array", "null"],
+				"description": "Data sources behind the estimate, with licences."
+			},
+			"notice": {
+				"type": ["string", "null"],
+				"description": "Always present on an estimate: a model estimate, not an appraisal (taxatie)."
+			},
+			"candidates": {
+				"type": "array",
+				"description": "When status is ambiguous: the homes that match, each with its full address and propertySlug. Enter one of them to get its result."
+			}
+		},
+		"required": ["query", "status"]
+	},
+	"views": {
+		"overview": {
+			"title": "Estimates",
+			"description": "One row per home: estimated sale price range. Model estimates, not appraisals (taxatie).",
+			"transformation": {
+				"fields": [
+					"query",
+					"status",
+					"address",
+					"estimateEur",
+					"estimateLowEur",
+					"estimateHighEur",
+					"areaM2",
+					"asOf",
+					"askingPriceEur",
+					"askingPriceVsEstimate",
+					"huislyUrl"
+				]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"query": {
+						"label": "Input",
+						"format": "text"
+					},
+					"status": {
+						"label": "Status",
+						"format": "text"
+					},
+					"address": {
+						"label": "Address",
+						"format": "text"
+					},
+					"estimateEur": {
+						"label": "Estimate (EUR)",
+						"format": "number"
+					},
+					"estimateLowEur": {
+						"label": "Low (EUR)",
+						"format": "number"
+					},
+					"estimateHighEur": {
+						"label": "High (EUR)",
+						"format": "number"
+					},
+					"areaM2": {
+						"label": "Area (m²)",
+						"format": "number"
+					},
+					"asOf": {
+						"label": "As of",
+						"format": "date"
+					},
+					"askingPriceEur": {
+						"label": "Asking price (EUR)",
+						"format": "number"
+					},
+					"askingPriceVsEstimate": {
+						"label": "Asking vs estimate",
+						"format": "text"
+					},
+					"huislyUrl": {
+						"label": "Huisly page",
+						"format": "link"
+					}
+				}
+			}
+		},
+		"accuracy": {
+			"title": "Method and accuracy",
+			"description": "How each estimate was made and how well the model did on recent sales.",
+			"transformation": {
+				"fields": [
+					"address",
+					"method",
+					"areaBasis",
+					"testedSales",
+					"shareOfTestedSalesInRange",
+					"targetShareInRange",
+					"shareOfTestedSalesInLikelyRange",
+					"homesForSaleNearby",
+					"notice"
+				]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"address": {
+						"label": "Address",
+						"format": "text"
+					},
+					"method": {
+						"label": "Method",
+						"format": "text"
+					},
+					"areaBasis": {
+						"label": "Area basis",
+						"format": "text"
+					},
+					"testedSales": {
+						"label": "Tested sales",
+						"format": "number"
+					},
+					"shareOfTestedSalesInRange": {
+						"label": "In range share",
+						"format": "number"
+					},
+					"targetShareInRange": {
+						"label": "Target share",
+						"format": "number"
+					},
+					"shareOfTestedSalesInLikelyRange": {
+						"label": "Likely range share",
+						"format": "number"
+					},
+					"homesForSaleNearby": {
+						"label": "Homes nearby",
+						"format": "number"
+					},
+					"notice": {
+						"label": "Notice",
+						"format": "text"
+					}
+				}
+			}
+		},
+		"problems": {
+			"title": "Not found or ambiguous",
+			"description": "Inputs without an estimate, with what to change. Not charged.",
+			"transformation": {
+				"fields": ["query", "status", "message", "candidates"]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"query": {
+						"label": "Input",
+						"format": "text"
+					},
+					"status": {
+						"label": "Status",
+						"format": "text"
+					},
+					"message": {
+						"label": "Message",
+						"format": "text"
+					},
+					"candidates": {
+						"label": "Candidates",
+						"format": "array"
+					}
+				}
+			}
+		}
+	}
+}

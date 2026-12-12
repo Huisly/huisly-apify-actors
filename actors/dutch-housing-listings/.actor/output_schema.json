@@ -1,0 +1,13 @@
+{
+	"actorOutputSchemaVersion": 1,
+	"title": "Dutch housing listings",
+	"description": "Open listings for rent or for sale in the Netherlands, one item per listing, newest first.",
+	"properties": {
+		"results": {
+			"type": "string",
+			"title": "Results",
+			"description": "Open listings for rent or for sale in the Netherlands, one item per listing, newest first.",
+			"template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+		}
+	}
+}

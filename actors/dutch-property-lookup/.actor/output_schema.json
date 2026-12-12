@@ -1,0 +1,13 @@
+{
+	"actorOutputSchemaVersion": 1,
+	"title": "Dutch property data",
+	"description": "One item per address: BAG ids, WOZ values, registered energy label and building facts.",
+	"properties": {
+		"results": {
+			"type": "string",
+			"title": "Results",
+			"description": "One item per address: BAG ids, WOZ values, registered energy label and building facts.",
+			"template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+		}
+	}
+}

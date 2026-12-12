@@ -1,0 +1,41 @@
+{
+	"data": [
+		{
+			"type": "address",
+			"street": "Dam",
+			"houseNumber": "1",
+			"houseLetter": null,
+			"houseNumberAddition": null,
+			"postalCode": "1012JS",
+			"locality": "Amsterdam",
+			"municipality": "Amsterdam",
+			"bagNummeraanduidingId": "0363200000000001",
+			"propertySlug": "amsterdam-dam-1-x1x1x1x1x1x1"
+		},
+		{
+			"type": "address",
+			"street": "Damrak",
+			"houseNumber": "1",
+			"houseLetter": null,
+			"houseNumberAddition": null,
+			"postalCode": "1012LG",
+			"locality": "Amsterdam",
+			"municipality": "Amsterdam",
+			"bagNummeraanduidingId": "0363200000000002",
+			"propertySlug": "amsterdam-damrak-1-x2x2x2x2x2x2"
+		},
+		{
+			"type": "address",
+			"street": "Damstraat",
+			"houseNumber": "1",
+			"houseLetter": "A",
+			"houseNumberAddition": null,
+			"postalCode": "1012JL",
+			"locality": "Amsterdam",
+			"municipality": "Amsterdam",
+			"bagNummeraanduidingId": "0363200000000003",
+			"propertySlug": "amsterdam-damstraat-1-a-x3x3x3x3x3x3"
+		}
+	],
+	"hint": null
+}

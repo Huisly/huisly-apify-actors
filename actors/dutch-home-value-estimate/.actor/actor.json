@@ -1,0 +1,23 @@
+{
+	"actorSpecification": 1,
+	"name": "dutch-home-value-estimate",
+	"title": "Dutch Home Value Estimate",
+	"description": "Estimate the sale price of a Dutch home from its postcode and house number: a price range with a central value, model accuracy and asking-price comparison. A model estimate, not an appraisal (taxatie). Powered by Huisly.",
+	"version": "1.0",
+	"buildTag": "latest",
+	"dockerfile": "../Dockerfile",
+	"dockerContextDir": "../../..",
+	"readme": "../README.md",
+	"changelog": "../CHANGELOG.md",
+	"input": "./input_schema.json",
+	"output": "./output_schema.json",
+	"storages": {
+		"dataset": "./dataset_schema.json"
+	},
+	"environmentVariables": {
+		"HUISLY_API_KEY": "@huislyApiKey"
+	},
+	"defaultMemoryMbytes": 256,
+	"minMemoryMbytes": 128,
+	"maxMemoryMbytes": 1024
+}

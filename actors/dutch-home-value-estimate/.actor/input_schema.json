@@ -1,0 +1,19 @@
+{
+	"title": "Dutch home value estimate",
+	"description": "Estimate the sale price of Dutch homes from postcode and house number: a model estimate as a price range, not an appraisal (taxatie). You pay only for estimates delivered.",
+	"type": "object",
+	"schemaVersion": 1,
+	"properties": {
+		"addresses": {
+			"title": "Addresses (postcode + house number)",
+			"type": "array",
+			"editor": "stringList",
+			"description": "Dutch addresses, one per line (up to 100). Best: postcode and house number, with letter or addition when the home has one, e.g. \"1012 JS 1\" or \"1015 CC 999-2\". A typed address such as \"Dam 1, Amsterdam\" also works. When several homes match (for example flats 1, 2 and 3 at one number), the result lists them as candidates, free of charge; enter the one you mean.",
+			"prefill": ["3012 GR 382F"],
+			"example": ["3012 GR 382F"],
+			"minItems": 1,
+			"maxItems": 100
+		}
+	},
+	"required": ["addresses"]
+}

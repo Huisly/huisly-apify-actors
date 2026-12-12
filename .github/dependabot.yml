@@ -1,0 +1,34 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # The Actors run on Node 24 (the apify/actor-node:24 image): keep its types on 24.x.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    cooldown:
+      default-days: 7
+    groups:
+      dependencies:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directories:
+      - /actors/dutch-housing-listings
+      - /actors/dutch-property-lookup
+      - /actors/dutch-neighbourhood-figures
+      - /actors/dutch-home-value-estimate
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

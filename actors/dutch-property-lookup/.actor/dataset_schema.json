@@ -1,0 +1,302 @@
+{
+	"actorSpecification": 1,
+	"fields": {
+		"$schema": "http://json-schema.org/draft-07/schema#",
+		"type": "object",
+		"properties": {
+			"query": {
+				"type": "string",
+				"description": "The address exactly as it was entered in the input."
+			},
+			"status": {
+				"type": "string",
+				"description": "found: result delivered (charged). ambiguous: several homes match, see candidates (not charged). not_found: no home or no result for this input (not charged). no_data: Huisly holds no data it may show (not charged)."
+			},
+			"message": {
+				"type": ["string", "null"],
+				"description": "What to change when status is not found, e.g. which house number addition to add. Null when found."
+			},
+			"huislyUrl": {
+				"type": ["string", "null"],
+				"description": "The home's page on Huisly, with photos, history and neighbourhood figures."
+			},
+			"propertySlug": {
+				"type": ["string", "null"],
+				"description": "Huisly's id for the home (property slug). Use it as input to look the same home up again."
+			},
+			"address": {
+				"type": "string",
+				"description": "Full address: street, house number with letter and addition, postal code and town, e.g. \"Keizersgracht 999-2, 1015 CC Amsterdam\"."
+			},
+			"street": {
+				"type": ["string", "null"],
+				"description": "Street name (openbare ruimte in the BAG)."
+			},
+			"houseNumber": {
+				"type": ["string", "null"],
+				"description": "House number with house letter and addition, e.g. \"999A-2\"."
+			},
+			"postalCode": {
+				"type": ["string", "null"],
+				"description": "Dutch postal code (postcode), e.g. \"1015 CC\"."
+			},
+			"city": {
+				"type": ["string", "null"],
+				"description": "Town or city (woonplaats)."
+			},
+			"municipality": {
+				"type": ["string", "null"],
+				"description": "Municipality (gemeente)."
+			},
+			"district": {
+				"type": ["string", "null"],
+				"description": "District (wijk), as CBS defines it."
+			},
+			"neighbourhood": {
+				"type": ["string", "null"],
+				"description": "Neighbourhood (buurt), as CBS defines it."
+			},
+			"latitude": {
+				"type": ["number", "null"],
+				"description": "Latitude (WGS 84)."
+			},
+			"longitude": {
+				"type": ["number", "null"],
+				"description": "Longitude (WGS 84)."
+			},
+			"bagVerblijfsobjectId": {
+				"type": ["string", "null"],
+				"description": "BAG id of the dwelling (verblijfsobject), 16 digits."
+			},
+			"bagNummeraanduidingId": {
+				"type": ["string", "null"],
+				"description": "BAG id of the address (nummeraanduiding), 16 digits."
+			},
+			"bagPandIds": {
+				"type": ["array", "null"],
+				"description": "BAG ids of the building(s) (pand) the home is in."
+			},
+			"livingAreaM2": {
+				"type": ["number", "null"],
+				"description": "Usable floor area in square metres from the BAG (gebruiksoppervlakte)."
+			},
+			"constructionYear": {
+				"type": ["integer", "null"],
+				"description": "Year of construction from the BAG (bouwjaar)."
+			},
+			"buildingFootprintM2": {
+				"type": ["number", "null"],
+				"description": "Footprint of the building in square metres."
+			},
+			"unitsInBuilding": {
+				"type": ["integer", "null"],
+				"description": "Number of units (verblijfsobjecten) in the building."
+			},
+			"wozValueEur": {
+				"type": ["integer", "null"],
+				"description": "Newest WOZ value in euros: the municipality's official value for property tax."
+			},
+			"wozReferenceDate": {
+				"type": ["string", "null"],
+				"description": "Reference date (peildatum) of wozValueEur, YYYY-MM-DD."
+			},
+			"wozHistory": {
+				"type": ["array", "null"],
+				"description": "Every WOZ value held, newest first: referenceDate and valueEur."
+			},
+			"energyLabel": {
+				"type": ["string", "null"],
+				"description": "Registered energy label (EP-Online): A+++++++ to G. Null when the home has none."
+			},
+			"energyLabelRegisteredOn": {
+				"type": ["string", "null"],
+				"description": "When the energy label was registered, YYYY-MM-DD."
+			},
+			"energyLabelValidUntil": {
+				"type": ["string", "null"],
+				"description": "When the energy label expires, YYYY-MM-DD."
+			},
+			"energyLabelSource": {
+				"type": ["string", "null"],
+				"description": "Publisher of the registered energy label, to credit when you show it."
+			},
+			"groundLease": {
+				"type": ["string", "null"],
+				"description": "Ground lease (erfpacht) per public registers: erfpacht, none_in_register or unknown."
+			},
+			"nationalMonument": {
+				"type": ["boolean", "null"],
+				"description": "Whether the home is a national monument (rijksmonument)."
+			},
+			"forSaleNow": {
+				"type": ["boolean", "null"],
+				"description": "Whether the home has an open listing for sale on Huisly."
+			},
+			"forRentNow": {
+				"type": ["boolean", "null"],
+				"description": "Whether the home has an open listing for rent on Huisly."
+			},
+			"candidates": {
+				"type": "array",
+				"description": "When status is ambiguous: the homes that match, each with its full address and propertySlug. Enter one of them to get its result."
+			}
+		},
+		"required": ["query", "status"]
+	},
+	"views": {
+		"overview": {
+			"title": "Properties",
+			"description": "One row per address: BAG ids, WOZ value, energy label and building year.",
+			"transformation": {
+				"fields": [
+					"query",
+					"status",
+					"address",
+					"wozValueEur",
+					"wozReferenceDate",
+					"energyLabel",
+					"constructionYear",
+					"livingAreaM2",
+					"bagVerblijfsobjectId",
+					"huislyUrl"
+				]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"query": {
+						"label": "Input",
+						"format": "text"
+					},
+					"status": {
+						"label": "Status",
+						"format": "text"
+					},
+					"address": {
+						"label": "Address",
+						"format": "text"
+					},
+					"wozValueEur": {
+						"label": "WOZ value (EUR)",
+						"format": "number"
+					},
+					"wozReferenceDate": {
+						"label": "WOZ reference date",
+						"format": "date"
+					},
+					"energyLabel": {
+						"label": "Energy label",
+						"format": "text"
+					},
+					"constructionYear": {
+						"label": "Built",
+						"format": "number"
+					},
+					"livingAreaM2": {
+						"label": "Living area (m²)",
+						"format": "number"
+					},
+					"bagVerblijfsobjectId": {
+						"label": "BAG verblijfsobject",
+						"format": "text"
+					},
+					"huislyUrl": {
+						"label": "Huisly page",
+						"format": "link"
+					}
+				}
+			}
+		},
+		"bag": {
+			"title": "BAG and location",
+			"description": "The BAG ids and where the home is.",
+			"transformation": {
+				"fields": [
+					"address",
+					"bagVerblijfsobjectId",
+					"bagNummeraanduidingId",
+					"bagPandIds",
+					"postalCode",
+					"neighbourhood",
+					"district",
+					"municipality",
+					"latitude",
+					"longitude"
+				]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"address": {
+						"label": "Address",
+						"format": "text"
+					},
+					"bagVerblijfsobjectId": {
+						"label": "BAG verblijfsobject",
+						"format": "text"
+					},
+					"bagNummeraanduidingId": {
+						"label": "BAG nummeraanduiding",
+						"format": "text"
+					},
+					"bagPandIds": {
+						"label": "BAG pand ids",
+						"format": "array"
+					},
+					"postalCode": {
+						"label": "Postal code",
+						"format": "text"
+					},
+					"neighbourhood": {
+						"label": "Neighbourhood",
+						"format": "text"
+					},
+					"district": {
+						"label": "District",
+						"format": "text"
+					},
+					"municipality": {
+						"label": "Municipality",
+						"format": "text"
+					},
+					"latitude": {
+						"label": "Latitude",
+						"format": "number"
+					},
+					"longitude": {
+						"label": "Longitude",
+						"format": "number"
+					}
+				}
+			}
+		},
+		"problems": {
+			"title": "Not found or ambiguous",
+			"description": "Inputs without a result, with what to change. Not charged.",
+			"transformation": {
+				"fields": ["query", "status", "message", "candidates"]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"query": {
+						"label": "Input",
+						"format": "text"
+					},
+					"status": {
+						"label": "Status",
+						"format": "text"
+					},
+					"message": {
+						"label": "Message",
+						"format": "text"
+					},
+					"candidates": {
+						"label": "Candidates",
+						"format": "array"
+					}
+				}
+			}
+		}
+	}
+}

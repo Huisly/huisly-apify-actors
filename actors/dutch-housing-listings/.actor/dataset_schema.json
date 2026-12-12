@@ -1,0 +1,398 @@
+{
+	"actorSpecification": 1,
+	"fields": {
+		"$schema": "http://json-schema.org/draft-07/schema#",
+		"type": "object",
+		"properties": {
+			"listingId": {
+				"type": "string",
+				"description": "Huisly's id for the listing."
+			},
+			"huislyUrl": {
+				"type": ["string", "null"],
+				"description": "The listing on Huisly: the home's page, or the listing's own page while the home is not yet matched to the BAG."
+			},
+			"listingType": {
+				"type": "string",
+				"description": "for-rent or for-sale."
+			},
+			"propertyType": {
+				"type": "string",
+				"description": "apartment, house, room, studio, land, storage, parking, boat or commercial. More values may be added."
+			},
+			"status": {
+				"type": "string",
+				"description": "available, under-offer, under-option, sold-subject-to-conditions, rented-subject-to-conditions, reserved, sold, rented or unknown."
+			},
+			"priceEur": {
+				"type": ["number", "null"],
+				"description": "Asking price in euros for a sale; monthly rent in euros for a rental. Null when the advertisement states no price."
+			},
+			"statedPriceEur": {
+				"type": ["number", "null"],
+				"description": "The price as the advertisement states it, in euros, when it states it on another basis (see statedPriceBasis); else null."
+			},
+			"statedPriceBasis": {
+				"type": ["string", "null"],
+				"description": "The basis of statedPriceEur: per-month, per-year, per-m2-year, per-m2-month, per-room, fixed or per-m2. Null when priceEur is as stated."
+			},
+			"livingAreaM2": {
+				"type": ["integer", "null"],
+				"description": "Living area in square metres, as advertised."
+			},
+			"bedrooms": {
+				"type": ["integer", "null"],
+				"description": "Number of bedrooms."
+			},
+			"rooms": {
+				"type": ["integer", "null"],
+				"description": "Number of rooms."
+			},
+			"constructionYear": {
+				"type": ["integer", "null"],
+				"description": "Year of construction, as advertised."
+			},
+			"energyLabel": {
+				"type": ["string", "null"],
+				"description": "The energy label the advertisement states: A+++++++ to G."
+			},
+			"furnishing": {
+				"type": ["string", "null"],
+				"description": "unfurnished, semi-furnished or furnished (mostly for rentals)."
+			},
+			"hasApplicationFee": {
+				"type": ["boolean", "null"],
+				"description": "Whether the advertiser asks an application or agency fee from the tenant."
+			},
+			"address": {
+				"type": "string",
+				"description": "Full address: street, house number with letter and addition, postal code and town, e.g. \"Keizersgracht 999-2, 1015 CC Amsterdam\"."
+			},
+			"street": {
+				"type": ["string", "null"],
+				"description": "Street name (openbare ruimte in the BAG)."
+			},
+			"houseNumber": {
+				"type": ["string", "null"],
+				"description": "House number with house letter and addition, e.g. \"999A-2\"."
+			},
+			"postalCode": {
+				"type": ["string", "null"],
+				"description": "Dutch postal code (postcode), e.g. \"1015 CC\"."
+			},
+			"city": {
+				"type": ["string", "null"],
+				"description": "Town or city (woonplaats)."
+			},
+			"municipality": {
+				"type": ["string", "null"],
+				"description": "Municipality (gemeente)."
+			},
+			"district": {
+				"type": ["string", "null"],
+				"description": "District (wijk), as CBS defines it."
+			},
+			"neighbourhood": {
+				"type": ["string", "null"],
+				"description": "Neighbourhood (buurt), as CBS defines it."
+			},
+			"latitude": {
+				"type": ["number", "null"],
+				"description": "Latitude (WGS 84)."
+			},
+			"longitude": {
+				"type": ["number", "null"],
+				"description": "Longitude (WGS 84)."
+			},
+			"listedAt": {
+				"type": "string",
+				"description": "When the home was listed (ISO 8601)."
+			},
+			"statusSince": {
+				"type": ["string", "null"],
+				"description": "When the status last changed (ISO 8601)."
+			},
+			"propertySlug": {
+				"type": ["string", "null"],
+				"description": "Huisly's id for the home (property slug). Use it as input to look the same home up again."
+			}
+		},
+		"required": ["listingId", "listingType", "propertyType", "status", "address", "listedAt"]
+	},
+	"views": {
+		"overview": {
+			"title": "Listings",
+			"description": "One row per listing, newest first.",
+			"transformation": {
+				"fields": [
+					"address",
+					"city",
+					"priceEur",
+					"listingType",
+					"propertyType",
+					"livingAreaM2",
+					"bedrooms",
+					"energyLabel",
+					"status",
+					"listedAt",
+					"huislyUrl"
+				]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"address": {
+						"label": "Address",
+						"format": "text"
+					},
+					"city": {
+						"label": "City",
+						"format": "text"
+					},
+					"priceEur": {
+						"label": "Price (EUR)",
+						"format": "number"
+					},
+					"listingType": {
+						"label": "Rent or sale",
+						"format": "text"
+					},
+					"propertyType": {
+						"label": "Type",
+						"format": "text"
+					},
+					"livingAreaM2": {
+						"label": "Living area (m²)",
+						"format": "number"
+					},
+					"bedrooms": {
+						"label": "Bedrooms",
+						"format": "number"
+					},
+					"energyLabel": {
+						"label": "Energy label",
+						"format": "text"
+					},
+					"status": {
+						"label": "Status",
+						"format": "text"
+					},
+					"listedAt": {
+						"label": "Listed at",
+						"format": "date"
+					},
+					"huislyUrl": {
+						"label": "Huisly page",
+						"format": "link"
+					}
+				}
+			}
+		},
+		"location": {
+			"title": "Location",
+			"description": "Where each home is: postal code, neighbourhood, district, municipality and coordinates.",
+			"transformation": {
+				"fields": [
+					"address",
+					"postalCode",
+					"neighbourhood",
+					"district",
+					"municipality",
+					"latitude",
+					"longitude",
+					"huislyUrl"
+				]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"address": {
+						"label": "Address",
+						"format": "text"
+					},
+					"postalCode": {
+						"label": "Postal code",
+						"format": "text"
+					},
+					"neighbourhood": {
+						"label": "Neighbourhood",
+						"format": "text"
+					},
+					"district": {
+						"label": "District",
+						"format": "text"
+					},
+					"municipality": {
+						"label": "Municipality",
+						"format": "text"
+					},
+					"latitude": {
+						"label": "Latitude",
+						"format": "number"
+					},
+					"longitude": {
+						"label": "Longitude",
+						"format": "number"
+					},
+					"huislyUrl": {
+						"label": "Huisly page",
+						"format": "link"
+					}
+				}
+			}
+		},
+		"details": {
+			"title": "All details",
+			"description": "Every field of each listing.",
+			"transformation": {
+				"fields": [
+					"listingId",
+					"huislyUrl",
+					"listingType",
+					"propertyType",
+					"status",
+					"priceEur",
+					"statedPriceEur",
+					"statedPriceBasis",
+					"livingAreaM2",
+					"bedrooms",
+					"rooms",
+					"constructionYear",
+					"energyLabel",
+					"furnishing",
+					"hasApplicationFee",
+					"address",
+					"street",
+					"houseNumber",
+					"postalCode",
+					"city",
+					"municipality",
+					"district",
+					"neighbourhood",
+					"latitude",
+					"longitude",
+					"listedAt",
+					"statusSince",
+					"propertySlug"
+				]
+			},
+			"display": {
+				"component": "table",
+				"properties": {
+					"listingId": {
+						"label": "Listing id",
+						"format": "text"
+					},
+					"huislyUrl": {
+						"label": "Huisly page",
+						"format": "link"
+					},
+					"listingType": {
+						"label": "Rent or sale",
+						"format": "text"
+					},
+					"propertyType": {
+						"label": "Type",
+						"format": "text"
+					},
+					"status": {
+						"label": "Status",
+						"format": "text"
+					},
+					"priceEur": {
+						"label": "Price (EUR)",
+						"format": "number"
+					},
+					"statedPriceEur": {
+						"label": "Stated price (EUR)",
+						"format": "number"
+					},
+					"statedPriceBasis": {
+						"label": "Stated price basis",
+						"format": "text"
+					},
+					"livingAreaM2": {
+						"label": "Living area (m²)",
+						"format": "number"
+					},
+					"bedrooms": {
+						"label": "Bedrooms",
+						"format": "number"
+					},
+					"rooms": {
+						"label": "Rooms",
+						"format": "number"
+					},
+					"constructionYear": {
+						"label": "Built",
+						"format": "number"
+					},
+					"energyLabel": {
+						"label": "Energy label",
+						"format": "text"
+					},
+					"furnishing": {
+						"label": "Furnishing",
+						"format": "text"
+					},
+					"hasApplicationFee": {
+						"label": "Application fee",
+						"format": "boolean"
+					},
+					"address": {
+						"label": "Address",
+						"format": "text"
+					},
+					"street": {
+						"label": "Street",
+						"format": "text"
+					},
+					"houseNumber": {
+						"label": "House number",
+						"format": "text"
+					},
+					"postalCode": {
+						"label": "Postal code",
+						"format": "text"
+					},
+					"city": {
+						"label": "City",
+						"format": "text"
+					},
+					"municipality": {
+						"label": "Municipality",
+						"format": "text"
+					},
+					"district": {
+						"label": "District",
+						"format": "text"
+					},
+					"neighbourhood": {
+						"label": "Neighbourhood",
+						"format": "text"
+					},
+					"latitude": {
+						"label": "Latitude",
+						"format": "number"
+					},
+					"longitude": {
+						"label": "Longitude",
+						"format": "number"
+					},
+					"listedAt": {
+						"label": "Listed at",
+						"format": "date"
+					},
+					"statusSince": {
+						"label": "Status since",
+						"format": "date"
+					},
+					"propertySlug": {
+						"label": "Property slug",
+						"format": "text"
+					}
+				}
+			}
+		}
+	}
+}

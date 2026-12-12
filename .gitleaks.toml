@@ -1,0 +1,15 @@
+# Scan Huisly credentials in addition to the default rules.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "huisly-api-key"
+description = "Huisly Data API key"
+regex = '''\b(?:huis|vos)_live_[A-Za-z0-9]{43}\b'''
+keywords = ["huis_live_", "vos_live_"]
+
+[[rules]]
+id = "apify-token"
+description = "Apify API token"
+regex = '''\bapify_api_[A-Za-z0-9]{20,}\b'''
+keywords = ["apify_api_"]

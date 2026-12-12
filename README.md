@@ -1,0 +1,68 @@
+# Huisly Apify Actors: Dutch real estate data
+
+Four [Apify](https://apify.com) Actors for Dutch real estate data, powered by the
+[Huisly Data API](https://www.huisly.nl/data). Run them in Apify Console, call them through the Apify API, or let an
+AI assistant use them as tools through the [Apify MCP server](https://mcp.apify.com).
+
+| Actor                                                                                                                              | Input                                                  | Output                                                           | Price              |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------- | ------------------ |
+| [Dutch Housing Listings Search](https://apify.com/huisly/dutch-housing-listings) ([source](actors/dutch-housing-listings))         | Places in the Netherlands, rent or sale, filters       | One item per open listing, newest first                          | $0.001 per listing |
+| [Dutch Property Lookup](https://apify.com/huisly/dutch-property-lookup) ([source](actors/dutch-property-lookup))                   | Postcode + house number                                | BAG ids, WOZ values, energy label, building facts                | $0.10 per property |
+| [Dutch Neighbourhood Figures](https://apify.com/huisly/dutch-neighbourhood-figures) ([source](actors/dutch-neighbourhood-figures)) | Municipality, district (wijk) or neighbourhood (buurt) | CBS statistics, liveability and crime, with comparisons          | $0.10 per place    |
+| [Dutch Home Value Estimate](https://apify.com/huisly/dutch-home-value-estimate) ([source](actors/dutch-home-value-estimate))       | Postcode + house number                                | A model estimate of the sale price as a range (not an appraisal) | $0.15 per estimate |
+
+You pay per result. Not-found and ambiguous inputs, empty searches and errors are never charged, and every Actor
+stops before work that the run's maximum cost would not cover.
+
+Huisly gathers listings from across the Dutch housing market with search and AI, and matches every home to the
+official Dutch registers: the BAG, WOZ values and registered energy labels. Neighbourhood figures come from public
+statistics such as CBS, each with its source and licence.
+
+## How it works
+
+Each Actor is a small TypeScript program that calls the Huisly Data API (`https://api.huisly.nl/data/v1`, see the
+[API documentation](https://docs.huisly.nl)) with Huisly's own key, kept as an Apify secret. Users of the Actors
+need no Huisly account.
+
+```
+actors/<name>/
+  .actor/actor.json          Actor definition (Docker context: the repository root)
+  .actor/input_schema.json   Input, with titles, descriptions, prefills and examples
+  .actor/dataset_schema.json Output fields and Console views
+  .actor/output_schema.json  Where the output is
+  src/                       The Actor
+  test/                      Tests with fixtures, no network
+  README.md                  The Apify Store page
+shared/                      API client, retries, address and place resolution, inputs, errors
+test/                        Shared tests, schema checks and API fixtures
+```
+
+- Node 22.18+ runs the TypeScript sources directly (type stripping); the images use `apify/actor-node:24`.
+- The client retries a 429 (as `Retry-After` asks), a 5xx, a timeout or a dropped connection, with backoff.
+- The API key goes only to `api.huisly.nl` and never into a log line, an error or a dataset item.
+- Items are built field by field: facts and links, no listing descriptions or photos, no names or contact details
+  of agents or landlords.
+
+## Develop
+
+```bash
+npm ci
+npm run check            # lint (Biome), typecheck (tsc), tests (node --test)
+```
+
+Run an Actor locally against the live API with your own key from the [Huisly console](https://www.huisly.nl/business):
+
+```bash
+mkdir -p storage/key_value_stores/default
+echo '{"addresses":["1012 JS 1"]}' > storage/key_value_stores/default/INPUT.json
+HUISLY_API_KEY=... node actors/dutch-property-lookup/src/main.ts
+```
+
+Deploy (maintainers): `apify push` from an Actor's folder, with the `huislyApiKey` secret set
+(`apify secrets add huislyApiKey ...`).
+
+## Licence and support
+
+MIT. Questions: support@huisly.nl. Security reports: see [SECURITY.md](SECURITY.md).
+
+Powered by [Huisly](https://www.huisly.nl).

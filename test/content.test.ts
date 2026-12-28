@@ -1,7 +1,4 @@
-/**
- * Copy rules for everything published from this repository: no listing portals named, sourcing
- * described only in general words, and the valuation always called a model estimate.
- */
+/** Portal comparisons must explain independence and the limits of the listing search. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { describe, it } from "node:test";
@@ -9,8 +6,6 @@ import { readText } from "./helpers.ts";
 
 // Spelled in pieces so this file does not trip its own check.
 const FORBIDDEN = [
-	["fun", "da"],
-	["para", "rius"],
 	["jaap", ".nl"],
 	["huur", "woningen"],
 	["kamer", "net"],
@@ -35,9 +30,21 @@ function trackedTextFiles(): string[] {
 }
 
 describe("published copy", () => {
-	it("names no listing portal and makes no sourcing claims", () => {
+	it("keeps portal comparisons in user-facing copy with a disclosure", () => {
 		for (const file of trackedTextFiles()) {
 			const text = readText(file);
+			if (file !== "test/content.test.ts" && /\b(?:funda|pararius)\b/i.test(text)) {
+				assert.match(
+					file,
+					/^actors\/dutch-(?:housing-listings|home-value-estimate|property-lookup)\/(?:README\.md|\.actor\/actor\.json)$/,
+				);
+				assert.match(text, /Huisly is independent of both/);
+				if (file.endsWith("housing-listings/README.md")) {
+					const intro = text.split("\n## ")[0] ?? "";
+					assert.match(intro, /no portal filter/i);
+					assert.match(intro, /no advert text, photos or broker contacts/i);
+				}
+			}
 			for (const word of FORBIDDEN) assert.ok(!word.test(text), `${file} matches ${word}`);
 		}
 	});

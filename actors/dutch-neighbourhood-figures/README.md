@@ -1,8 +1,6 @@
-# Dutch Neighbourhood Figures: CBS statistics for any gemeente, wijk or buurt
+# Dutch Neighbourhood Data | CBS Statistics & WOZ
 
-**Get the official statistics for any Dutch municipality (gemeente), district (wijk) or neighbourhood (buurt):
-population, households, homes, average WOZ value, owner-occupied and rental shares, income, energy labels,
-liveability and registered crime.** The API returns headline figures by default. Turn on **Include all figures** for comparisons and reporting periods.
+Compare Dutch neighbourhoods (buurten), districts (wijken) and municipalities (gemeenten). Huisly combines CBS housing and population figures with local data on income, average WOZ values, energy labels and crime. Start with headline figures or choose **Include all figures** for reporting periods and comparisons.
 
 Use it for location research, investment and site screening, policy work, journalism, relocation advice, or let
 your AI assistant answer "how does the Jordaan compare with the rest of Amsterdam?".
@@ -95,16 +93,11 @@ curl -X POST "https://api.apify.com/v2/acts/huisly~dutch-neighbourhood-figures/r
 
 ## FAQ
 
-**Where do the figures come from?** From public statistics: CBS (Statistics Netherlands), the Leefbaarometer, the
-police via CBS for crime, EP-Online for energy labels and others. Every item names its sources and licences in
-`sources`. Show that credit when you republish the figures.
+**Can I compare two areas before choosing a home?** Yes. Enter both place names and pick the same kind of area. Choose **Include all figures** and compare the same reporting periods.
 
-**How current are the figures?** Each figure carries its own period (`periodStart`, `periodEnd`): statistics are
-published per year or per quarter, and the newest available period is returned. Crime figures for the newest
-year can still be provisional (`crimeYearIsFinal`).
+**Is the WOZ figure for one home?** No. It is an area average. Use Dutch Property Lookup for an individual address.
 
-**What is the difference between a wijk and a buurt?** CBS divides each municipality (gemeente) into districts
-(wijken) and those into neighbourhoods (buurten). `cbsCode` is the official code, such as `WK0363AB`.
+**Where do the figures come from?** Sources include CBS, the Leefbaarometer and EP-Online. Each result includes attribution in `sources`. Keep that credit when republishing figures. The latest crime figures can be provisional.
 
 ## Other Huisly Actors for Dutch real estate data
 

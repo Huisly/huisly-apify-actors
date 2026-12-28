@@ -1,8 +1,6 @@
-# Dutch Home Value Estimate: what is a home in the Netherlands worth?
+# Dutch House Price Estimate by Postcode | Huisly
 
-**Get a model estimate of the sale price of a Dutch home from its postcode and house number: a price range with
-a central value, a narrower likely range, how the asking price compares, and how well the model did on recent
-sales.** One row per address, with a link to the home on Huisly.
+What could a Dutch home sell for? Enter its postcode and house number to get a model estimate from Huisly. See a central estimate, a price range and how the model performed on past sales. When an asking price is available, compare it with the range.
 
 > **A model estimate, not an appraisal (taxatie).** The range is computed by a statistical model from public data
 > (WOZ values, published sales, asking prices of similar homes nearby). Nobody visited the home. Do not use it
@@ -88,14 +86,11 @@ curl -X POST "https://api.apify.com/v2/acts/huisly~dutch-home-value-estimate/run
 
 ## FAQ
 
-**Is this a taxatie (valuation report)?** No. It is a model estimate for orientation. A taxatierapport for a
-mortgage needs a registered appraiser (taxateur) who visits the home.
+**Can I check an asking price I saw on Funda or Pararius?** Use the address to estimate the home’s sale price, then compare the range with the price you saw. Huisly is independent of both sites and does not accept advert URLs.
 
-**How is it calculated?** For most homes (`method: woz_and_comparables`), the home's WOZ value brought to today
-with the CBS price index, combined with the asking prices of similar homes for sale nearby, and checked against
-published sales. `testedSales` and `shareOfTestedSalesInRange` show how often recent sales fell inside the range.
+**Is this a taxatie?** No. A mortgage appraisal requires a registered appraiser. This model estimate is for orientation only.
 
-**Where does the data come from?** Huisly gathers listings from across the Dutch housing market with search and AI, and matches homes to the official Dutch registers: the BAG (addresses and buildings), WOZ values and registered energy labels, where they hold the home. Neighbourhood figures come from public statistics such as CBS, each with its source and licence in the data.
+**How can I judge the range?** `testedSales` counts the sales used to check the model. `shareOfTestedSalesInRange` shows how often those prices fell within the estimated range. Past performance cannot guarantee a sale price.
 
 ## Other Huisly Actors for Dutch real estate data
 

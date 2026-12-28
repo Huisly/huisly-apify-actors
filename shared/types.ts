@@ -118,6 +118,22 @@ export interface GeoJsonPoint {
 }
 
 export interface Listing {
+	firstSeenAt?: string;
+	lastSeenOnOffer?: string;
+	placeOnly?: boolean;
+	bagVerblijfsobjectId?: string | null;
+	priceWithUnknownPeriodCents?: string;
+	shortStay?: { kind: string; maxMonths: number | null };
+	auction?: {
+		startingBidCents: string | null;
+		house: string | null;
+		startsAt: string | null;
+		endsAt: string | null;
+		postponed: boolean;
+		onlyOffer: boolean;
+		viewingDays: { startsAt: string; endsAt: string | null }[];
+	};
+	sources?: { hasApplicationFee?: boolean }[];
 	id: string;
 	listingType: ListingType;
 	propertyType: string;

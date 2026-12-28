@@ -19,6 +19,8 @@ Huisly gathers listings from across the Dutch housing market with search and AI,
 official Dutch registers (the BAG, WOZ values and registered energy labels) where they hold the home. Neighbourhood figures come from public
 statistics such as CBS, each with its source and licence.
 
+Dutch Housing Listings supports optional auction, short stay and listing age filters. See the [listing inputs and output](actors/dutch-housing-listings/README.md).
+
 ## How it works
 
 Each Actor is a small TypeScript program that calls the Huisly Data API (`https://api.huisly.nl/data/v1`, see the

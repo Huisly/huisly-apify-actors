@@ -24,6 +24,14 @@ monitoring, or as a tool your AI assistant calls to answer "what is for rent in 
 Answers are facts and links: no listing descriptions or photos, and no names or contact details of agents or
 landlords. Open the Huisly page for the full picture of the home.
 
+## Auctions and short rentals
+
+Use `onlyAuctions` with `for-sale` to include only open auctions. `excludeAuctions` keeps mixed offers.
+The starting bid in `auction.startingBidEur` is separate from the asking price. Viewing dates include a time zone.
+For longer rentals, use `excludeShortStay`. The duration in `maxStayMonths` is separate from the payment period.
+Set `listedWithinDays` from 1 to 365 for recent listings. A true `placeOnly` means only the town or municipality is known.
+The `paidSourceCount` counts adverts that charge to apply. No source contacts or translated text are exported.
+
 ## How to use it
 
 1. Enter one or more **places** (up to 10): `Amsterdam`, `Jordaan`, `3511`, `1015 CC`…

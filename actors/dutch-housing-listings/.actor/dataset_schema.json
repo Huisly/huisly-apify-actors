@@ -115,6 +115,42 @@
 			"propertySlug": {
 				"type": ["string", "null"],
 				"description": "Huisly's id for the home (property slug). Use it as input to look the same home up again."
+			},
+			"firstSeenAt": {
+				"type": ["string", "null"],
+				"description": "Earliest effective date of an open advert."
+			},
+			"lastSeenOnOffer": {
+				"type": ["string", "null"],
+				"description": "Last day seen on offer."
+			},
+			"bagVerblijfsobjectId": {
+				"type": ["string", "null"],
+				"description": "BAG unit identifier for matching relisted homes."
+			},
+			"placeOnly": {
+				"type": ["boolean", "null"],
+				"description": "Only a town or municipality is known."
+			},
+			"priceWithUnknownPeriodEur": {
+				"type": ["number", "null"],
+				"description": "Advertised euros with no known period. Do not treat this as monthly rent."
+			},
+			"shortStay": {
+				"type": ["string", "null"],
+				"description": "Holiday or short rental, when identified."
+			},
+			"maxStayMonths": {
+				"type": ["integer", "null"],
+				"description": "Maximum stated stay in months."
+			},
+			"paidSourceCount": {
+				"type": ["integer", "null"],
+				"description": "Number of sources charging to apply, or null if unknown."
+			},
+			"auction": {
+				"type": ["object", "null"],
+				"description": "Open auction dates, viewing days, house, postponement, whether it is the only offer and starting bid in euros."
 			}
 		},
 		"required": ["listingId", "listingType", "propertyType", "status", "address", "listedAt"]

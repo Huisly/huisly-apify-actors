@@ -128,6 +128,37 @@ describe("listings run", () => {
 });
 
 describe("listing item", () => {
+	it("sends optional filters and keeps the bid apart from the price", () => {
+		const input = parseInput({
+			places: ["Amsterdam"],
+			onlyAuctions: true,
+			excludeShortStay: true,
+			listedWithinDays: 10,
+			listingType: "for-sale",
+		});
+		const query = buildSearch(input, []);
+		assert.deepEqual(query.filters, { onlyAuctions: true, excludeShortStay: true });
+		assert.equal(query.listedWithinDays, 10);
+		const first = page1.data[0];
+		assert.ok(first);
+		const item = toItem(first);
+		assert.equal(item.auction?.startingBidEur, 300000);
+		assert.equal(item.paidSourceCount, 0);
+		assert.equal(item.priceEur, 425000);
+		assert.ok(!JSON.stringify(item).includes("example.org"));
+	});
+	it("keeps the duration apart from the billing period", () => {
+		const first = page1.data[0];
+		assert.ok(first);
+		const item = toItem({
+			...first,
+			listingType: "for-rent",
+			shortStay: { kind: "short", maxMonths: 4 },
+			priceBasis: "per-month",
+		});
+		assert.equal(item.maxStayMonths, 4);
+		assert.equal(item.statedPriceBasis, "per-month");
+	});
 	it("holds facts only, with a Huisly link", () => {
 		const [first] = page1.data;
 		assert.ok(first);

@@ -73,6 +73,10 @@ export interface ListingsInput {
 	minEnergyLabel?: EnergyLabel;
 	furnishing: FurnishingStatus[];
 	excludeUnderOffer: boolean;
+	onlyAuctions: boolean;
+	excludeAuctions: boolean;
+	excludeShortStay: boolean;
+	listedWithinDays?: number;
 	applicationFee?: "yes" | "no";
 	maxResults: number;
 }
@@ -107,6 +111,10 @@ export function parseInput(raw: unknown): ListingsInput {
 		...optional("minConstructionYear", integer(input, "minConstructionYear", { min: 1000, max: 2100 })),
 		...optional("minEnergyLabel", oneOf(input, "minEnergyLabel", ENERGY_LABELS)),
 		furnishing: manyOf(input, "furnishing", FURNISHING_STATUSES),
+		onlyAuctions: boolean(input, "onlyAuctions", false),
+		excludeAuctions: boolean(input, "excludeAuctions", false),
+		excludeShortStay: boolean(input, "excludeShortStay", false),
+		...optional("listedWithinDays", integer(input, "listedWithinDays", { min: 1, max: 365 })),
 		excludeUnderOffer: boolean(input, "excludeUnderOffer", false),
 		maxResults: integer(input, "maxResults", { min: 1, max: MAX_RESULTS }, 5) ?? 5,
 	};
@@ -115,6 +123,9 @@ export function parseInput(raw: unknown): ListingsInput {
 /** The request body without cursor and limit. Prices go to the API in euro cents, as strings. */
 export function buildSearch(input: ListingsInput, places: readonly PlaceChoice[]) {
 	const filters = {
+		...(input.onlyAuctions ? { onlyAuctions: true } : {}),
+		...(input.excludeAuctions ? { excludeAuctions: true } : {}),
+		...(input.excludeShortStay ? { excludeShortStay: true } : {}),
 		...optional(
 			"hasApplicationFee",
 			input.applicationFee === undefined ? undefined : input.applicationFee === "yes",
@@ -133,6 +144,7 @@ export function buildSearch(input: ListingsInput, places: readonly PlaceChoice[]
 	};
 	return {
 		listingType: input.listingType,
+		...optional("listedWithinDays", input.listedWithinDays),
 		places: places.map(({ type, slug }) => ({ type, slug })),
 		...(Object.keys(filters).length > 0 ? { filters } : {}),
 	};
@@ -176,6 +188,27 @@ export function toItem(listing: Listing) {
 		listedAt: listing.listedAt,
 		statusSince: listing.stateSince ?? null,
 		propertySlug: listing.propertySlug,
+		firstSeenAt: listing.firstSeenAt ?? null,
+		lastSeenOnOffer: listing.lastSeenOnOffer ?? null,
+		bagVerblijfsobjectId: listing.bagVerblijfsobjectId ?? null,
+		placeOnly: listing.placeOnly ?? false,
+		priceWithUnknownPeriodEur: eurosFromCents(listing.priceWithUnknownPeriodCents),
+		shortStay: listing.shortStay?.kind ?? null,
+		maxStayMonths: listing.shortStay?.maxMonths ?? null,
+		auction: listing.auction
+			? {
+					startsAt: listing.auction.startsAt,
+					endsAt: listing.auction.endsAt,
+					house: listing.auction.house,
+					startingBidEur: eurosFromCents(listing.auction.startingBidCents),
+					onlyOffer: listing.auction.onlyOffer,
+					postponed: listing.auction.postponed,
+					viewingDays: listing.auction.viewingDays.map(({ startsAt, endsAt }) => ({ startsAt, endsAt })),
+				}
+			: null,
+		paidSourceCount: listing.sources?.every((s) => s.hasApplicationFee !== undefined)
+			? listing.sources.filter((s) => s.hasApplicationFee).length
+			: null,
 	};
 }
 

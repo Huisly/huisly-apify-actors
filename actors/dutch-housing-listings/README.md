@@ -1,6 +1,6 @@
 # Dutch Homes | Funda & Pararius Alternative
 
-Looking for homes on Funda or Pararius? Search Huisly for open Dutch rentals and homes for sale by city, neighbourhood or postcode. Some homes also appear on those sites. Huisly is independent of both and has no affiliation with either. You get one row per listing with a Huisly link. You cannot filter by website.
+Search Dutch homes for sale or rent by city, neighbourhood or postcode. Huisly returns one row per open listing with a link to the home. Some homes also appear on Funda or Pararius. Huisly is independent of both. There is no portal filter. No advert text, photos or broker contacts are included.
 
 Use it for rental and house-hunting alerts, market research, lead lists for estate agents and investors, price
 monitoring, or as a tool your AI assistant calls to answer "what is for rent in Utrecht under €1,800?".
@@ -97,7 +97,14 @@ curl -X POST "https://api.apify.com/v2/acts/huisly~dutch-housing-listings/run-sy
 
 **Can I get only homes offered on Funda or Pararius?** No. The Actor searches Huisly and does not identify the websites advertising each home. It does not accept a portal URL or guarantee the same results as a portal search.
 
-**What does one row contain?** Listing facts such as price, floor area and energy label when available, plus a Huisly link. No advert text, photos or broker contacts.
+**Which listings are included?** Open listings: homes currently offered for rent or for sale, including those
+under offer unless you tick **Only available homes**. Results are ordered by when they were listed, newest first.
+
+**Is the price the monthly rent?** For rentals `priceEur` is the monthly rent; for sales it is the asking price.
+When an advertisement states its price on another basis (per year, per m²), `statedPriceEur` and
+`statedPriceBasis` show it as stated.
+
+**Can I search all of the Netherlands at once?** Search up to 10 places per run; run it again for more places.
 
 **How can I try a small search?** Enter Utrecht, choose rent and leave the result limit at five. The newest matching listings come first.
 

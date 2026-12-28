@@ -39,9 +39,10 @@ describe("published copy", () => {
 					/^actors\/dutch-(?:housing-listings|home-value-estimate|property-lookup)\/(?:README\.md|\.actor\/actor\.json)$/,
 				);
 				assert.match(text, /Huisly is independent of both/);
-				if (file.includes("housing-listings")) {
-					assert.match(text, /no portal filter|cannot filter by website/i);
-					assert.match(text, /no advert text, photos or broker contacts/i);
+				if (file.endsWith("housing-listings/README.md")) {
+					const intro = text.split("\n## ")[0] ?? "";
+					assert.match(intro, /no portal filter/i);
+					assert.match(intro, /no advert text, photos or broker contacts/i);
 				}
 			}
 			for (const word of FORBIDDEN) assert.ok(!word.test(text), `${file} matches ${word}`);

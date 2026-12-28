@@ -1,8 +1,6 @@
-# Dutch Property Lookup: BAG, WOZ value and energy label by postcode
+# Dutch Property Lookup | BAG, WOZ & Energy Label
 
-**Look up any address in the Netherlands by postcode and house number and get the official property data: BAG
-ids, the WOZ value and its history, the registered energy label, building year, floor area and more.** One clean
-row per address, with a link to the home on Huisly.
+Check a Dutch home by postcode and house number. Huisly returns BAG identifiers, WOZ value history, floor area, construction year and the registered energy label where available. Each address has its own row and a link to Huisly.
 
 Use it to enrich address lists and CRM records, check addresses in intake and KYC flows, screen homes for
 mortgage, insurance or energy advice, or let your AI assistant answer "what is the WOZ value of 3012 GR 382F?".
@@ -83,16 +81,11 @@ curl -X POST "https://api.apify.com/v2/acts/huisly~dutch-property-lookup/run-syn
 
 ## FAQ
 
-**Where does the data come from?** Huisly gathers listings from across the Dutch housing market with search and AI, and matches homes to the official Dutch registers: the BAG (addresses and buildings), WOZ values and registered energy labels, where they hold the home. Neighbourhood figures come from public statistics such as CBS, each with its source and licence in the data. The registered energy label comes from EP-Online (RVO); credit it
-as `energyLabelSource` says when you show it.
+**Can I check a home I found on Funda or Pararius?** Yes, if you know the postcode and house number. Include the house letter or addition where needed. Enter the address, not an advert URL. Huisly is independent of both websites.
 
-**What is a WOZ value?** The value a Dutch municipality sets each year for property tax (Wet waardering onroerende
-zaken), on a reference date (peildatum). `wozHistory` holds every value Huisly has for the home.
+**Is WOZ the asking price?** No. The municipality sets the WOZ value for tax purposes. Use the reference date to compare years.
 
-**What if a home has no energy label or WOZ value?** The fields are `null`. You are still charged for the
-property found, because the BAG data is delivered.
-
-**Can I look up a business address?** Yes, when the address is in the BAG. Some fields only exist for homes.
+**What if a value is missing?** Missing WOZ values and energy labels are null. A found address with BAG data still counts as a paid result. Credit EP-Online as indicated by `energyLabelSource`.
 
 ## Other Huisly Actors for Dutch real estate data
 

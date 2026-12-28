@@ -145,7 +145,9 @@ describe("listing item", () => {
 		assert.equal(item.auction?.startingBidEur, 300000);
 		assert.equal(item.paidSourceCount, 0);
 		assert.equal(item.priceEur, 425000);
-		assert.ok(!JSON.stringify(item).includes("example.org"));
+		assert.ok(item.auction);
+		assert.equal("url" in item.auction, false);
+		assert.equal("links" in item.auction, false);
 	});
 	it("keeps the duration apart from the billing period", () => {
 		const first = page1.data[0];

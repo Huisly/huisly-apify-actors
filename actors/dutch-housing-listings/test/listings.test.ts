@@ -18,6 +18,14 @@ function api(pages: SearchListingsResponse[] = [page1, page2]) {
 }
 
 describe("listings input", () => {
+	it("only sends a site when selected", () => {
+		const places = ["Amsterdam"];
+		assert.equal("offeredOn" in buildSearch(parseInput({ places }), []), false);
+		for (const offeredOn of ["funda", "pararius"]) {
+			assert.equal(buildSearch(parseInput({ places, offeredOn }), []).offeredOn, offeredOn);
+		}
+		assert.throws(() => parseInput({ places, offeredOn: "unknown" }), /offeredOn/);
+	});
 	it("applies defaults", () => {
 		const input = parseInput({ places: ["Amsterdam"] });
 		assert.equal(input.listingType, "for-rent");
@@ -65,6 +73,16 @@ describe("listings run", () => {
 		assert.match(message, /Found 5 listings for rent in Amsterdam \(town\)/);
 	});
 
+	it("keeps the offer site across an empty page with a fresh cursor", async () => {
+		const fake = api([{ ...page1, data: [] }, page2]);
+		const platform = new MemoryPlatform();
+		await run(parseInput({ places: ["Amsterdam"], offeredOn: "pararius" }), fake, platform);
+		const calls = fake.calls.filter((call) => call.method === "POST");
+		assert.equal(calls.length, 2);
+		for (const call of calls) assert.equal((call.body as { offeredOn: string }).offeredOn, "pararius");
+		assert.equal(platform.items.length, page2.data.length);
+		assert.equal(platform.charges[EVENT], page2.data.length);
+	});
 	it("never asks for more than maxResults", async () => {
 		const fake = api();
 		const platform = new MemoryPlatform();

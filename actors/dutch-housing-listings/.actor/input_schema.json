@@ -164,6 +164,14 @@
 			"description": "Leave out homes under offer, under option or reserved.",
 			"default": false
 		},
+		"offeredOn": {
+			"title": "Offered on",
+			"type": "string",
+			"editor": "select",
+			"description": "Choose one site to require an open advert there. Leave blank for all sites. Huisly is independent of both.",
+			"enum": ["funda", "pararius"],
+			"enumTitles": ["Funda", "Pararius"]
+		},
 		"applicationFee": {
 			"title": "Application fee",
 			"type": "string",

@@ -76,6 +76,7 @@ export interface ListingsInput {
 	onlyAuctions: boolean;
 	excludeAuctions: boolean;
 	excludeShortStay: boolean;
+	offeredOn?: "funda" | "pararius";
 	listedWithinDays?: number;
 	applicationFee?: "yes" | "no";
 	maxResults: number;
@@ -114,6 +115,7 @@ export function parseInput(raw: unknown): ListingsInput {
 		onlyAuctions: boolean(input, "onlyAuctions", false),
 		excludeAuctions: boolean(input, "excludeAuctions", false),
 		excludeShortStay: boolean(input, "excludeShortStay", false),
+		...optional("offeredOn", oneOf(input, "offeredOn", ["funda", "pararius"] as const)),
 		...optional("listedWithinDays", integer(input, "listedWithinDays", { min: 1, max: 365 })),
 		excludeUnderOffer: boolean(input, "excludeUnderOffer", false),
 		maxResults: integer(input, "maxResults", { min: 1, max: MAX_RESULTS }, 5) ?? 5,
@@ -144,6 +146,7 @@ export function buildSearch(input: ListingsInput, places: readonly PlaceChoice[]
 	};
 	return {
 		listingType: input.listingType,
+		...optional("offeredOn", input.offeredOn),
 		...optional("listedWithinDays", input.listedWithinDays),
 		places: places.map(({ type, slug }) => ({ type, slug })),
 		...(Object.keys(filters).length > 0 ? { filters } : {}),
@@ -264,9 +267,14 @@ export async function run(input: ListingsInput, client: HuislyClient, platform: 
 			budgetReached = true;
 			break;
 		}
-		// The last page, or a page that moved nothing forward: stop rather than pay for loops.
+		// A site-specific page may be empty after withholding a listing. Follow a fresh cursor.
 		const circled = state.cursor !== null && state.cursors.includes(state.cursor);
-		if (state.cursor === null || state.cursor === previous || fresh.length === 0 || circled) {
+		if (
+			state.cursor === null ||
+			state.cursor === previous ||
+			(fresh.length === 0 && !(input.offeredOn && page.data.length === 0)) ||
+			circled
+		) {
 			state.done = true;
 		} else {
 			state.cursors.push(state.cursor);

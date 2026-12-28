@@ -33,15 +33,18 @@ describe("published copy", () => {
 	it("keeps portal comparisons in user-facing copy with a disclosure", () => {
 		for (const file of trackedTextFiles()) {
 			const text = readText(file);
-			if (file !== "test/content.test.ts" && /\b(?:funda|pararius)\b/i.test(text)) {
+			const siteInput = /^actors\/dutch-housing-listings\/(?:src\/listings|test\/listings\.test)\.ts$/.test(
+				file,
+			);
+			if (!siteInput && file !== "test/content.test.ts" && /\b(?:funda|pararius)\b/i.test(text)) {
 				assert.match(
 					file,
-					/^actors\/dutch-(?:housing-listings|home-value-estimate|property-lookup)\/(?:README\.md|\.actor\/actor\.json)$/,
+					/^actors\/dutch-(?:housing-listings|home-value-estimate|property-lookup)\/(?:README\.md|\.actor\/(?:actor|input_schema)\.json)$/,
 				);
 				assert.match(text, /Huisly is independent of both/);
 				if (file.endsWith("housing-listings/README.md")) {
 					const intro = text.split("\n## ")[0] ?? "";
-					assert.match(intro, /no portal filter/i);
+					assert.match(intro, /offeredOn/);
 					assert.match(intro, /no advert text, photos or broker contacts/i);
 				}
 			}

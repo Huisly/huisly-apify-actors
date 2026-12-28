@@ -1,6 +1,6 @@
-# Dutch Homes | Funda & Pararius Alternative
+# Dutch Homes | Funda & Pararius Filters
 
-Search Dutch homes for sale or rent by city, neighbourhood or postcode. Huisly returns one row per open listing with a link to the home. Some homes also appear on Funda or Pararius. Huisly is independent of both. There is no portal filter. No advert text, photos or broker contacts are included.
+Search Dutch homes for sale or rent by city, neighbourhood or postcode. Huisly returns one row per open listing with a link to the home. Choose Funda or Pararius in `offeredOn` to see only homes with an open advert on that site. Huisly is independent of both. No advert text, photos or broker contacts are included.
 
 Use it for rental and house-hunting alerts, market research, lead lists for estate agents and investors, price
 monitoring, or as a tool your AI assistant calls to answer "what is for rent in Utrecht under €1,800?".
@@ -95,7 +95,7 @@ curl -X POST "https://api.apify.com/v2/acts/huisly~dutch-housing-listings/run-sy
 
 ## FAQ
 
-**Can I get only homes offered on Funda or Pararius?** No. The Actor searches Huisly and does not identify the websites advertising each home. It does not accept a portal URL or guarantee the same results as a portal search.
+**Can I get only homes offered on Funda or Pararius?** Yes. Set `"offeredOn": "funda"` or `"offeredOn": "pararius"`. Leave it out to search across sites. A home can appear on both sites. The Actor returns Huisly records and links, so the results may differ from a search on the site itself. Listings linked to withheld providers are excluded from site-specific searches.
 
 **Which listings are included?** Open listings: homes currently offered for rent or for sale, including those
 under offer unless you tick **Only available homes**. Results are ordered by when they were listed, newest first.

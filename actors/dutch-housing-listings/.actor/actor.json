@@ -1,8 +1,8 @@
 {
 	"actorSpecification": 1,
 	"name": "dutch-housing-listings",
-	"title": "Dutch Homes | Funda & Pararius Alternative",
-	"description": "Find Dutch homes for sale or rent by city, neighbourhood or postcode. Get one clean row per home with price, size and energy label where available. Results include homes also offered on Funda or Pararius. Huisly is independent of both.",
+	"title": "Dutch Homes | Funda & Pararius Filters",
+	"description": "Find Dutch homes for sale or rent by city, neighbourhood or postcode. Get one clean row per home with price, size and energy label where available. Filter for homes offered on Funda or Pararius. Huisly is independent of both.",
 	"version": "1.0",
 	"buildTag": "latest",
 	"dockerfile": "../Dockerfile",
